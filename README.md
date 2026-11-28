@@ -1,0 +1,48 @@
+# mini-WOD
+
+Mini treinos com a representação de cada movimento em GIF.
+Site estático (HTML + CSS + JS puro, sem build), feito para usar no celular durante o treino.
+
+## O que tem
+
+- **Busca de movimentos**: digite o nome (português, inglês ou apelido, sem se preocupar com acento) e veja o GIF. Cada movimento tem sua própria página, com a lista de treinos em que aparece.
+- **Treinos (WODs)**: aquecimento e parte principal, com timer, checklist do aquecimento e placar do AMRAP (voltas completas + reps extras, esforço sentido).
+- **Histórico**: os resultados salvos ficam guardados no próprio navegador do aparelho.
+- **Conversor lb ⇄ kg**, com o peso do seu kettlebell como referência.
+
+## Estrutura
+
+```
+index.html      página única
+css/style.css   visual
+js/data.js      MOVIMENTOS e TREINOS (é o único arquivo que muda no dia a dia)
+js/app.js       lógica (busca, timer, placar, conversor)
+gifs/           um GIF por movimento, nome = id do movimento
+```
+
+## Como adicionar um movimento novo
+
+1. Salve o GIF em `gifs/` com um nome curto, sem acento e com hífens (ex: `gifs/burpee.gif`).
+2. Em `js/data.js`, dentro de `MOVEMENTS`, adicione:
+
+```js
+"burpee": {
+  name: "Burpee",
+  gif: "gifs/burpee.gif",
+  category: "Cardio",
+  aliases: ["burpees", "sapo"]
+},
+```
+
+## Como adicionar um treino novo
+
+Em `js/data.js`, dentro de `WORKOUTS`, copie o último treino, troque `id` (ex: `"wod-02"`), `number`, `date` e os blocos.
+Cada item só referencia o movimento pelo id (`move: "swing"`), então o GIF é reaproveitado.
+No bloco `amrap`, o campo `count` é o número de repetições que conta para o total da volta
+(ex: "10 por perna" = `count: 20`).
+
+## Treinos
+
+| # | Data | Formato | Modo |
+|---|------|---------|------|
+| 1 | 27/11/2026 | AMRAP 15 min | Calibração, esforço 7/10 |
