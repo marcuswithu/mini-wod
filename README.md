@@ -1,6 +1,8 @@
 # mini-WOD
 
 Mini treinos com a representação de cada movimento em GIF.
+**No ar:** https://mini-wod.vercel.app
+
 Site estático (HTML + CSS + JS puro, sem build), feito para usar no celular durante o treino.
 
 ## O que tem
