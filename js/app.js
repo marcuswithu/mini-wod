@@ -42,6 +42,8 @@ function workoutsUsing(moveId) {
   return out;
 }
 
+const effortText = (w) => (w.effortMax ? `${w.effort} a ${w.effortMax}/10` : `${w.effort}/10`);
+
 const roundReps = (w) => {
   const amrap = w.blocks.find((b) => b.type === "amrap");
   return amrap ? amrap.items.reduce((s, it) => s + (it.count || 0), 0) : 0;
@@ -95,7 +97,7 @@ function renderHome() {
             <div class="wod-num">${w.number}</div>
             <div class="wod-info">
               <strong>${esc(w.title)} · ${esc(w.format)}</strong>
-              <span>${fmtDate(w.date)} · ${esc(w.mode)} · esforço ${w.effort}/10</span>
+              <span>${fmtDate(w.date)} · ${esc(w.mode)} · esforço ${effortText(w)}</span>
             </div>
             <span class="chev">›</span>
           </a>`).join("")}
@@ -109,7 +111,7 @@ function renderHome() {
       <h2 class="section-title">Histórico</h2>
       <ul class="hist">
         ${hist.slice().reverse().map((h) => `
-          <li><span>${fmtDate(h.date)} · ${esc(h.title)}</span><strong>${h.rounds} voltas + ${h.extra} reps</strong>${h.rpe ? `<em>esforço sentido ${h.rpe}/10</em>` : ""}</li>`).join("")}
+          <li><span>${fmtDate(h.date)} · ${esc(h.title)}</span>${h.summary ? `<em class="hist-sum">${esc(h.summary)}</em>` : `<strong>${h.rounds} voltas + ${h.extra} reps</strong>${h.rpe ? `<em>esforço sentido ${h.rpe}/10</em>` : ""}`}</li>`).join("")}
       </ul>
     </section>` : ""}
   `;
@@ -185,10 +187,13 @@ function beep(freq = 880, dur = 0.18, times = 1) {
   try { navigator.vibrate && navigator.vibrate(times > 1 ? [200, 100, 200, 100, 400] : 150); } catch {}
 }
 
-function timerHtml(key, minutes) {
+function timerHtml(key, minutes, emomSize = 0) {
   return `
-    <div class="timer" data-timer="${key}" data-total="${minutes * 60000}">
-      <div class="clock">${fmtClock(minutes * 60000)}</div>
+    <div class="timer${emomSize ? " emom" : ""}" data-timer="${key}" data-total="${minutes * 60000}" data-emom="${emomSize}">
+      <div class="clock-wrap">
+        <div class="clock">${fmtClock(minutes * 60000)}</div>
+        ${emomSize ? `<div class="emom-status">Minuto 1 de ${minutes} · Ciclo 1 de ${Math.ceil(minutes / emomSize)}</div>` : ""}
+      </div>
       <div class="timer-btns">
         <button class="btn primary" data-act="toggle">Iniciar</button>
         <button class="btn ghost" data-act="reset">Zerar</button>
@@ -199,13 +204,34 @@ function timerHtml(key, minutes) {
 function setupTimer(el) {
   const key = el.dataset.timer, total = +el.dataset.total;
   const clock = el.querySelector(".clock"), toggle = el.querySelector('[data-act="toggle"]');
-  const t = timers[key] = { remaining: total, endAt: null, iv: null, warned: false };
+  const emomSize = +el.dataset.emom || 0;
+  const block = el.closest(".block");
+  const status = el.querySelector(".emom-status");
+  const totalMin = Math.round(total / 60000);
+  const t = timers[key] = { remaining: total, endAt: null, iv: null, warned: false, lastMin: 0, lastSec: null };
+
+  // EMOM: destaca o exercício do minuto atual e apita na virada
+  const emomUpdate = () => {
+    const elapsed = total - t.remaining;
+    const minIdx = Math.min(totalMin - 1, Math.floor(elapsed / 60000));       // 0..15
+    const secLeft = Math.ceil((60000 - (elapsed % 60000)) / 1000);             // 60..1
+    const cur = minIdx % emomSize;
+    status.textContent = `Minuto ${minIdx + 1} de ${totalMin} · Ciclo ${Math.floor(minIdx / emomSize) + 1} de ${Math.ceil(totalMin / emomSize)} · ${secLeft}s`;
+    block.querySelectorAll(".items .item").forEach((li, i) => li.classList.toggle("is-now", i === cur && t.remaining > 0));
+    if (t.iv) {
+      if (minIdx !== t.lastMin) { t.lastMin = minIdx; beep(990, 0.35, 1); }
+      else if (secLeft <= 3 && secLeft !== t.lastSec && t.remaining > 1000) beep(660, 0.1, 1);
+      t.lastSec = secLeft;
+    }
+  };
 
   const tick = () => {
     t.remaining = t.endAt - Date.now();
-    if (!t.warned && t.remaining <= 60000 && total > 60000) { t.warned = true; beep(660, 0.15, 1); }
+    if (emomSize) emomUpdate();
+    else if (!t.warned && t.remaining <= 60000 && total > 60000) { t.warned = true; beep(660, 0.15, 1); }
     if (t.remaining <= 0) {
       stop(); t.remaining = 0; el.classList.add("done"); toggle.textContent = "Fim!"; toggle.disabled = true;
+      if (emomSize) { status.textContent = "Fim do EMOM!"; block.querySelectorAll(".item.is-now").forEach((li) => li.classList.remove("is-now")); }
       beep(990, 0.3, 3);
     }
     clock.textContent = fmtClock(t.remaining);
@@ -219,17 +245,30 @@ function setupTimer(el) {
     el.classList.add("running"); toggle.textContent = "Pausar"; keepAwake(true);
   });
   el.querySelector('[data-act="reset"]').addEventListener("click", () => {
-    stop(); t.remaining = total; t.warned = false; el.classList.remove("done");
+    stop(); t.remaining = total; t.warned = false; t.lastMin = 0; t.lastSec = null; el.classList.remove("done");
     toggle.disabled = false; toggle.textContent = "Iniciar"; clock.textContent = fmtClock(total);
+    if (emomSize) { emomUpdate(); block.querySelectorAll(".item.is-now").forEach((li) => li.classList.remove("is-now")); }
   });
 }
 
-function itemHtml(it, checkable) {
+function itemHtml(it, checkable, minuteLabel) {
+  if (!it.move) {
+    return `
+    <li class="item text-only${checkable ? " checkable" : ""}">
+      <div class="item-body">
+        <div class="reps">${esc(it.reps)}</div>
+        <div class="item-name plain">${esc(it.text)}</div>
+        ${it.detail ? `<div class="detail">${esc(it.detail)}</div>` : ""}
+      </div>
+      ${checkable ? `<button class="check" aria-label="Marcar como feito">✓</button>` : ""}
+    </li>`;
+  }
   const m = MOVEMENTS[it.move] || { name: it.move, gif: "" };
   return `
     <li class="item${checkable ? " checkable" : ""}">
       <div class="gif-frame"><img src="${m.gif}" alt="${esc(m.name)}" loading="lazy"></div>
       <div class="item-body">
+        ${minuteLabel ? `<div class="min-label">${esc(minuteLabel)}</div>` : ""}
         <div class="reps">${esc(it.reps)}</div>
         <a class="item-name" href="#/m/${it.move}">${esc(m.name)}</a>
         ${it.detail ? `<div class="detail">${esc(it.detail)}</div>` : ""}
@@ -251,9 +290,15 @@ function renderWorkout(id) {
       <span class="eyebrow">${fmtDate(w.date)} · ${esc(w.mode)}</span>
       <h1>${esc(w.title)} <small>${esc(w.format)}</small></h1>
       <div class="effort" title="Esforço alvo">
-        ${Array.from({ length: 10 }, (_, i) => `<span class="${i < w.effort ? "on" : ""}"></span>`).join("")}
-        <b>${w.effort}/10</b>
+        ${Array.from({ length: 10 }, (_, i) => `<span class="${i < w.effort ? "on" : i < (w.effortMax || 0) ? "on soft" : ""}"></span>`).join("")}
+        <b>${effortText(w)}</b>
       </div>
+      ${w.totalTime || w.equipment || w.watch ? `
+      <dl class="meta">
+        ${w.totalTime ? `<div><dt>Tempo total</dt><dd>${esc(w.totalTime)}</dd></div>` : ""}
+        ${w.equipment ? `<div><dt>Equipamento</dt><dd>${w.equipment.map(esc).join(", ")}</dd></div>` : ""}
+        ${w.watch ? `<div><dt>Watch</dt><dd>${esc(w.watch)}</dd></div>` : ""}
+      </dl>` : ""}
       ${w.notes && w.notes.length ? `<div class="notes">${w.notes.map((n) => `<p>${esc(n)}</p>`).join("")}</div>` : ""}
     </header>
 
@@ -263,10 +308,12 @@ function renderWorkout(id) {
           <h2>${esc(b.title)} <small>${b.minutes} min</small></h2>
         </div>
         ${b.instructions ? `<p class="muted">${esc(b.instructions)}</p>` : ""}
-        ${timerHtml(`${w.id}-${bi}`, b.minutes)}
-        <ul class="items">${b.items.map((it) => itemHtml(it, b.type === "warmup")).join("")}</ul>
-        ${b.type === "amrap" ? scoreHtml(perRound) : ""}
+        ${timerHtml(`${w.id}-${bi}`, b.minutes, b.type === "emom" ? b.items.length : 0)}
+        <ul class="items">${b.items.map((it, i) => itemHtml(it, b.type === "warmup" || b.type === "cooldown", b.type === "emom" ? `Minuto ${i + 1}` : "")).join("")}</ul>
+        ${b.type === "amrap" && !w.log ? scoreHtml(perRound) : ""}
       </section>`).join("")}
+
+    ${w.log ? logHtml(w) : ""}
 
     ${converterHtml()}
   `;
@@ -276,7 +323,8 @@ function renderWorkout(id) {
   app.querySelectorAll(".item.checkable").forEach((li) => {
     li.querySelector(".check").addEventListener("click", () => li.classList.toggle("is-done"));
   });
-  if (perRound) setupScore(w, perRound);
+  if (w.log) setupLog(w);
+  else if (perRound) setupScore(w, perRound);
 }
 
 function scoreHtml(perRound) {
@@ -327,6 +375,70 @@ function setupScore(w, perRound) {
   document.getElementById("copy").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(summary()); msg.textContent = "Copiado!"; }
     catch { msg.textContent = summary(); }
+  });
+}
+
+// ---------- placar genérico ("O que anotar") ----------
+function logHtml(w) {
+  return `
+    <section class="block score log">
+      <h3>O que anotar</h3>
+      ${w.log.map((f) => {
+        if (f.type === "stepper") return `
+          <div class="log-row"><span class="lbl">${esc(f.label)}</span>
+            <div class="ctrl" data-log="${f.id}" data-val="${f.start || 0}"><button data-d="-1">−</button><output>${f.start || 0}</output><button data-d="1" class="plus">+</button></div>
+          </div>`;
+        if (f.type === "yesno") return `
+          <div class="log-row"><span class="lbl">${esc(f.label)}</span>
+            <div class="seg" data-log="${f.id}" data-val=""><button data-v="sim">Sim</button><button data-v="não">Não</button></div>
+          </div>`;
+        if (f.type === "rpe") return `
+          <div class="log-row"><span class="lbl">${esc(f.label)}</span>
+            <select data-log="${f.id}"><option value="">-</option>${Array.from({ length: 10 }, (_, i) => `<option>${i + 1}</option>`).join("")}</select>
+          </div>`;
+        return `
+          <div class="log-row col"><span class="lbl">${esc(f.label)}</span>
+            <input type="text" data-log="${f.id}" placeholder="${esc(f.placeholder || "")}">
+          </div>`;
+      }).join("")}
+      <pre class="log-preview" id="log-preview"></pre>
+      <div class="score-btns">
+        <button class="btn primary" id="save">Salvar resultado</button>
+        <button class="btn ghost" id="copy">Copiar</button>
+      </div>
+      <p class="muted small" id="score-msg"></p>
+    </section>`;
+}
+
+function setupLog(w) {
+  const root = app.querySelector(".log"), msg = document.getElementById("score-msg"), prev = document.getElementById("log-preview");
+  const get = (id) => { const el = root.querySelector(`[data-log="${id}"]`); return el.dataset.val !== undefined ? el.dataset.val : el.value.trim(); };
+  const summary = () => [w.title, ...w.log.map((f) => {
+    const v = get(f.id);
+    if (f.type === "stepper") return `${f.label.toLowerCase()}: ${v}`;
+    if (f.type === "yesno") return `${f.label.toLowerCase()} ${v || "-"}`;
+    if (f.type === "rpe") return `esforço ${v || "-"}/10`;
+    return `${f.label.toLowerCase()}: ${v || "nenhum"}`;
+  })].join(" | ");
+  const update = () => { prev.textContent = summary(); };
+
+  root.querySelectorAll(".ctrl[data-log]").forEach((c) => c.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+    c.dataset.val = Math.max(0, +c.dataset.val + +b.dataset.d); c.querySelector("output").textContent = c.dataset.val; update();
+  })));
+  root.querySelectorAll(".seg[data-log]").forEach((sg) => sg.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+    sg.dataset.val = b.dataset.v; sg.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); update();
+  })));
+  root.querySelectorAll("select[data-log], input[data-log]").forEach((el) => el.addEventListener("input", update));
+  update();
+
+  document.getElementById("save").addEventListener("click", () => {
+    const hist = loadHistory();
+    hist.push({ wod: w.id, title: w.title, date: todayIso(), summary: summary() });
+    msg.textContent = saveHistory(hist) ? "Salvo neste aparelho. Aparece no histórico da tela inicial." : "Não consegui salvar neste navegador. Use \"Copiar\".";
+  });
+  document.getElementById("copy").addEventListener("click", async () => {
+    const text = `${summary()} | ${fmtDate(todayIso())}`;
+    try { await navigator.clipboard.writeText(text); msg.textContent = "Copiado!"; } catch { msg.textContent = text; }
   });
 }
 

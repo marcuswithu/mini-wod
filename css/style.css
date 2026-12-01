@@ -145,3 +145,33 @@ section { margin-bottom: 28px; }
   .reps { font-size: 20px; }
   .clock { font-size: 34px; }
 }
+
+/* ---------- WOD 2: EMOM, meta, itens só texto, placar genérico ---------- */
+.effort span.on.soft { opacity: .45; }
+.meta { margin: 0 0 16px; display: grid; gap: 8px; }
+.meta div { display: grid; grid-template-columns: 110px 1fr; gap: 8px; font-size: 15px; }
+.meta dt { color: var(--muted); }
+.meta dd { margin: 0; }
+
+.clock-wrap { min-width: 0; }
+.emom-status { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.timer.emom.running .emom-status { color: var(--text); }
+.min-label { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); font-weight: 700; }
+.item { border-radius: 14px; }
+.item.is-now { outline: 2px solid var(--accent); outline-offset: 4px; background: rgba(255,106,43,.08); }
+
+.item.text-only { grid-template-columns: 1fr auto; background: var(--card-2); padding: 12px 14px; }
+.item-name.plain { text-decoration: none; }
+
+.log h3 { margin: 0 0 12px; font-size: 20px; }
+.log-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.log-row.col { flex-direction: column; align-items: stretch; }
+.log-row .lbl { color: var(--muted); font-size: 15px; }
+.log-row .ctrl { gap: 12px; margin: 0; }
+.log-row .ctrl output { min-width: 32px; text-align: center; }
+.log-row select, .log-row input { background: var(--card-2); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 16px; }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.seg button { background: none; border: 0; padding: 10px 18px; font-weight: 700; }
+.seg button.on { background: var(--accent); color: #111; }
+.log-preview { white-space: pre-wrap; background: var(--card-2); border-radius: 12px; padding: 12px; font-size: 13px; color: var(--muted); margin: 12px 0 14px; font-family: ui-monospace, Menlo, monospace; }
+.hist-sum { width: 100%; }

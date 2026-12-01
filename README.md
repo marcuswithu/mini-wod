@@ -43,8 +43,16 @@ Cada item só referencia o movimento pelo id (`move: "swing"`), então o GIF é 
 No bloco `amrap`, o campo `count` é o número de repetições que conta para o total da volta
 (ex: "10 por perna" = `count: 20`).
 
+## Tipos de bloco
+
+- `warmup` e `cooldown`: lista com checklist e timer. Item sem `move` vira um item só de texto (`text`), sem GIF (ex: alongamentos).
+- `amrap`: timer + placar de voltas e reps extras (`count` = reps que contam por volta).
+- `emom`: timer que mostra minuto e ciclo, destaca o exercício da vez e apita na virada do minuto (com aviso nos 3 últimos segundos). Cada item é um minuto do ciclo, na ordem.
+- `log` (opcional, no treino): vira o formulário "O que anotar". Tipos de campo: `stepper`, `yesno`, `rpe`, `text`.
+
 ## Treinos
 
 | # | Data | Formato | Modo |
 |---|------|---------|------|
 | 1 | 27/11/2026 | AMRAP 15 min | Calibração, esforço 7/10 |
+| 2 | 01/12/2026 | EMOM 16 min | Força, esforço 7 a 8/10 |

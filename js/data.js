@@ -64,6 +64,24 @@ const MOVEMENTS = {
     gif: "gifs/mountain-climber.gif",
     category: "Core / cardio",
     aliases: ["escalador", "alpinista", "mountain climbers"]
+  },
+  "burpee": {
+    name: "Burpee",
+    gif: "gifs/burpee.gif",
+    category: "Corpo inteiro / cardio",
+    aliases: ["burpees", "sapo"]
+  },
+  "remada-unilateral": {
+    name: "Remada unilateral",
+    gif: "gifs/remada-unilateral.gif",
+    category: "Puxar / kettlebell",
+    aliases: ["remada", "one arm row", "kettlebell row", "kb row", "row", "serrote"]
+  },
+  "prancha": {
+    name: "Prancha",
+    gif: "gifs/prancha.gif",
+    category: "Core",
+    aliases: ["plank", "prancha isometrica", "prancha abdominal"]
   }
 };
 
@@ -105,6 +123,72 @@ const WORKOUTS = [
           { move: "mountain-climber", reps: "10 por perna", count: 20 }
         ]
       }
+    ]
+  },
+  {
+    id: "wod-02",
+    number: 2,
+    title: "WOD 2",
+    date: "2026-12-01",
+    format: "EMOM 16 min",
+    mode: "Força",
+    effort: 7,
+    effortMax: 8,
+    totalTime: "uns 25 min",
+    equipment: ["Kettlebell de 16 kg", "Colchonete"],
+    watch: "Treino Funcional de Força, com um segmento no fim do aquecimento e outro a cada ciclo de 4 min.",
+    notes: [
+      "O ideal é sobrar de 15 a 20 s de descanso em cada minuto.",
+      "Burpee: escolha um número na primeira rodada (6, 7 ou 8) e mantenha até o fim. Se no 3º ciclo não estiver sobrando descanso, desça 1.",
+      "Remada: se não couber 8 de cada lado no minuto, faça 6.",
+      "Esforço alvo de 7 a 8 de 10, com a FC na maior parte do tempo entre 140 e 150."
+    ],
+    blocks: [
+      {
+        type: "warmup",
+        title: "Aquecimento",
+        minutes: 5,
+        items: [
+          { move: "rotacao-quadril",      reps: "10 pra cada lado" },
+          { move: "circulo-braco",        reps: "10 + 10", detail: "pra frente e pra trás" },
+          { move: "agachamento-sem-peso", reps: "10" },
+          { move: "good-morning",         reps: "10" },
+          { move: "burpee",               reps: "5", detail: "lentos, em dois tempos" },
+          { move: "swing",                reps: "2 x 10", detail: "leves" },
+          { move: "remada-unilateral",    reps: "5 de cada lado", detail: "leves" }
+        ]
+      },
+      {
+        type: "emom",
+        title: "EMOM",
+        minutes: 16,
+        instructions: "Quando o cronômetro virar o minuto, comece o bloco daquele minuto. O tempo que sobrar é descanso. Ciclo de 4 min, repetido 4 vezes.",
+        items: [
+          { move: "swing",             reps: "15" },
+          { move: "burpee",            reps: "6 a 8" },
+          { move: "remada-unilateral", reps: "8 de cada lado" },
+          { move: "prancha",           reps: "30 s" }
+        ]
+      },
+      {
+        type: "cooldown",
+        title: "Volta à calma",
+        minutes: 4,
+        items: [
+          { text: "Caminhar pela casa",              reps: "1 min",           detail: "respirando pelo nariz" },
+          { text: "Alongamento de posterior de coxa", reps: "30 s cada lado", detail: "perna estendida sobre um apoio baixo" },
+          { text: "Alongamento de peitoral",          reps: "30 s",           detail: "no batente da porta" },
+          { text: "Posição de criança",               reps: "30 s",           detail: "sentado nos calcanhares, braços estendidos à frente" }
+        ]
+      }
+    ],
+    // O que anotar no fim (vira o formulário do placar)
+    log: [
+      { id: "burpees",  label: "Burpees por rodada", type: "stepper", start: 7, suffix: "burpees" },
+      { id: "remadas",  label: "Remadas por lado",   type: "stepper", start: 8, suffix: "remadas/lado" },
+      { id: "completo", label: "Completou os 16 min?", type: "yesno" },
+      { id: "esforco",  label: "Esforço sentido",    type: "rpe" },
+      { id: "incomodos", label: "Incômodos",         type: "text", placeholder: "ex: lombar, ombro, nada" }
     ]
   }
 ];
