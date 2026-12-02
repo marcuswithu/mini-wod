@@ -82,6 +82,13 @@ const MOVEMENTS = {
     gif: "gifs/prancha.gif",
     category: "Core",
     aliases: ["plank", "prancha isometrica", "prancha abdominal"]
+  },
+  "afundo-reverso": {
+    name: "Afundo reverso alternado",
+    gif: "gifs/afundo-reverso.gif",
+    category: "Pernas",
+    aliases: ["afundo", "afundo alternado", "reverse lunge", "lunge", "passada", "passada pra tras"],
+    tips: "O pé vai pra trás, o joelho da frente fica em cima do tornozelo, o joelho de trás desce até quase encostar no chão e o tronco fica ereto."
   }
 };
 
@@ -189,6 +196,86 @@ const WORKOUTS = [
       { id: "completo", label: "Completou os 16 min?", type: "yesno" },
       { id: "esforco",  label: "Esforço sentido",    type: "rpe" },
       { id: "incomodos", label: "Incômodos",         type: "text", placeholder: "ex: lombar, ombro, nada" }
+    ]
+  },
+  {
+    id: "wod-03",
+    number: 3,
+    title: "WOD 3",
+    date: "2026-12-02",
+    format: "For Time (limite 18 min)",
+    mode: "Volume",
+    effort: 8,
+    totalTime: "uns 25 min",
+    equipment: ["Kettlebell de 16 kg", "Colchonete"],
+    watch: "Treino Funcional de Força, com um segmento no fim do aquecimento e outro ao terminar cada bloco.",
+    notes: [
+      "O volume é alto: 90 swings, 90 goblet squats e 50 afundos. Quebre as séries desde o início (por exemplo, 21 = 11 + 10) em vez de ir até a falha.",
+      "Pode descansar com o kettlebell no chão, mas descanse pouco, porque o relógio está correndo.",
+      "No afundo reverso, o pé vai pra trás, o joelho da frente fica em cima do tornozelo, o joelho de trás desce até quase encostar no chão e o tronco fica ereto.",
+      "Esforço alvo: 8 de 10. É o mais puxado dos três."
+    ],
+    avoid: [
+      "Na véspera de segunda (agachamento pesado na box).",
+      "Na véspera de sábado (metcon longo com corrida)."
+    ],
+    blocks: [
+      {
+        type: "warmup",
+        title: "Aquecimento",
+        minutes: 5,
+        items: [
+          { move: "rotacao-quadril",      reps: "10 pra cada lado" },
+          { move: "circulo-braco",        reps: "10 + 10", detail: "pra frente e pra trás" },
+          { move: "agachamento-sem-peso", reps: "10" },
+          { move: "good-morning",         reps: "10" },
+          { move: "afundo-reverso",       reps: "10", detail: "alternados, sem peso, 5 por perna" },
+          { move: "swing",                reps: "2 x 10", detail: "leves" },
+          { move: "goblet-squat",         reps: "5", detail: "lentos" }
+        ]
+      },
+      {
+        type: "fortime",
+        title: "WOD: o mais rápido possível",
+        minutes: 18, // limite (time cap)
+        instructions: "O cronômetro conta pra cima. Toque em cada série ao terminar. Se o limite de 18 min chegar antes, o app anota até onde você chegou.",
+        items: [
+          { move: "swing",          reps: "90 no total" },
+          { move: "goblet-squat",   reps: "90 no total" },
+          { move: "afundo-reverso", reps: "50 no total", detail: "25 por perna, sem peso" }
+        ],
+        parts: [
+          { title: "Bloco 1", sets: [
+              { text: "21 swings + 21 goblet squats" },
+              { text: "15 swings + 15 goblet squats" },
+              { text: "9 swings + 9 goblet squats" }
+            ] },
+          { title: "Bloco 2", sets: [
+              { text: "50 afundos reversos alternados (25 por perna)" }
+            ] },
+          { title: "Bloco 3", sets: [
+              { text: "21 swings + 21 goblet squats" },
+              { text: "15 swings + 15 goblet squats" },
+              { text: "9 swings + 9 goblet squats" }
+            ] }
+        ]
+      },
+      {
+        type: "cooldown",
+        title: "Volta à calma",
+        minutes: 4,
+        items: [
+          { text: "Caminhar",                          reps: "1 min",          detail: "respirando pelo nariz" },
+          { text: "Alongamento de quadríceps em pé",   reps: "30 s cada lado" },
+          { text: "Alongamento de posterior de coxa",  reps: "30 s cada lado" },
+          { text: "Posição de criança",                reps: "30 s" }
+        ]
+      }
+    ],
+    log: [
+      { id: "tempo",     label: "Tempo final", type: "text", auto: "fortime", placeholder: "preenche sozinho pelo cronômetro" },
+      { id: "esforco",   label: "Esforço sentido", type: "rpe" },
+      { id: "incomodos", label: "Incômodos", type: "text", placeholder: "ex: lombar, joelho, nada" }
     ]
   }
 ];

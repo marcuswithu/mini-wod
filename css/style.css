@@ -175,3 +175,23 @@ section { margin-bottom: 28px; }
 .seg button.on { background: var(--accent); color: #111; }
 .log-preview { white-space: pre-wrap; background: var(--card-2); border-radius: 12px; padding: 12px; font-size: 13px; color: var(--muted); margin: 12px 0 14px; font-family: ui-monospace, Menlo, monospace; }
 .hist-sum { width: 100%; }
+
+/* ---------- WOD 3: For Time ---------- */
+.avoid { background: rgba(248,113,113,.1); border: 1px solid rgba(248,113,113,.35); border-radius: 14px; padding: 10px 14px; margin: -12px 0 26px; }
+.avoid strong { color: #f87171; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
+.avoid p { margin: 6px 0; font-size: 15px; }
+.tips { background: var(--card); border-left: 3px solid var(--accent); border-radius: 10px; padding: 10px 14px; font-size: 15px; margin: 0 0 14px; }
+
+.ft-bar { height: 6px; background: var(--card-2); border-radius: 3px; overflow: hidden; margin: -8px 0 16px; }
+.ft-bar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .25s linear; }
+.timer.ft.done .clock { color: var(--good); }
+
+.sets { list-style: none; padding: 0; margin: 18px 0 10px; display: grid; gap: 8px; }
+.set-btn { width: 100%; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; text-align: left; background: var(--card-2); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.set-part { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); font-weight: 700; white-space: nowrap; }
+.set-text { font-weight: 600; }
+.set-split { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.set.is-done .set-btn { background: rgba(52,211,153,.12); border-color: var(--good); }
+.set.is-done .set-text { text-decoration: line-through; color: var(--muted); }
+.set.is-done .set-part { color: var(--good); }
+.small-btn { width: 100%; font-size: 14px; padding: 9px; }

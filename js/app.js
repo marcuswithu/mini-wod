@@ -151,6 +151,7 @@ function renderMovement(id) {
       <span class="eyebrow">${esc(m.category || "Movimento")}</span>
       <h1>${esc(m.name)}</h1>
       <div class="gif-frame big"><img src="${m.gif}" alt="${esc(m.name)}"></div>
+      ${m.tips ? `<p class="tips">${esc(m.tips)}</p>` : ""}
       ${m.aliases && m.aliases.length ? `<p class="aliases">Também chamado de: ${m.aliases.map(esc).join(", ")}</p>` : ""}
       ${uses.length ? `
         <h2 class="section-title">Aparece em</h2>
@@ -300,16 +301,18 @@ function renderWorkout(id) {
         ${w.watch ? `<div><dt>Watch</dt><dd>${esc(w.watch)}</dd></div>` : ""}
       </dl>` : ""}
       ${w.notes && w.notes.length ? `<div class="notes">${w.notes.map((n) => `<p>${esc(n)}</p>`).join("")}</div>` : ""}
+      ${w.avoid && w.avoid.length ? `<div class="avoid"><strong>Quando não fazer</strong>${w.avoid.map((n) => `<p>${esc(n)}</p>`).join("")}</div>` : ""}
     </header>
 
     ${w.blocks.map((b, bi) => `
       <section class="block block-${b.type}">
         <div class="block-head">
-          <h2>${esc(b.title)} <small>${b.minutes} min</small></h2>
+          <h2>${esc(b.title)} <small>${b.type === "fortime" ? `limite ${b.minutes} min` : `${b.minutes} min`}</small></h2>
         </div>
         ${b.instructions ? `<p class="muted">${esc(b.instructions)}</p>` : ""}
-        ${timerHtml(`${w.id}-${bi}`, b.minutes, b.type === "emom" ? b.items.length : 0)}
+        ${b.type === "fortime" ? forTimeHtml(b) : timerHtml(`${w.id}-${bi}`, b.minutes, b.type === "emom" ? b.items.length : 0)}
         <ul class="items">${b.items.map((it, i) => itemHtml(it, b.type === "warmup" || b.type === "cooldown", b.type === "emom" ? `Minuto ${i + 1}` : "")).join("")}</ul>
+        ${b.type === "fortime" ? setsHtml(b) : ""}
         ${b.type === "amrap" && !w.log ? scoreHtml(perRound) : ""}
       </section>`).join("")}
 
@@ -318,7 +321,8 @@ function renderWorkout(id) {
     ${converterHtml()}
   `;
 
-  app.querySelectorAll(".timer").forEach(setupTimer);
+  app.querySelectorAll(".timer:not(.ft)").forEach(setupTimer);
+  app.querySelectorAll(".block-fortime").forEach((el) => setupForTime(el, w.blocks.find((b) => b.type === "fortime")));
   setupConverter(app);
   app.querySelectorAll(".item.checkable").forEach((li) => {
     li.querySelector(".check").addEventListener("click", () => li.classList.toggle("is-done"));
@@ -378,6 +382,115 @@ function setupScore(w, perRound) {
   });
 }
 
+// ---------- For Time (conta pra cima, com limite) ----------
+function forTimeHtml(b) {
+  return `
+    <div class="timer ft">
+      <div class="clock-wrap">
+        <div class="clock">00:00</div>
+        <div class="emom-status ft-status">Limite: ${b.minutes}:00</div>
+      </div>
+      <div class="timer-btns">
+        <button class="btn primary" data-act="toggle">Iniciar</button>
+        <button class="btn ghost" data-act="finish">Terminei</button>
+      </div>
+    </div>
+    <div class="ft-bar"><span></span></div>`;
+}
+
+function setsHtml(b) {
+  return `
+    <ol class="sets">
+      ${b.parts.map((p, pi) => p.sets.map((st, si) => `
+        <li class="set" data-label="${esc(p.title)} · ${esc(st.text)}">
+          <button class="set-btn">
+            <span class="set-part">${esc(p.title)}</span>
+            <span class="set-text">${esc(st.text)}</span>
+            <span class="set-split"></span>
+          </button>
+        </li>`).join("")).join("")}
+    </ol>
+    <button class="btn ghost small-btn" data-act="ft-reset">Zerar cronômetro e séries</button>`;
+}
+
+let forTimeResult = null; // { text } lido pelo "O que anotar"
+
+function setupForTime(blockEl, b) {
+  const cap = b.minutes * 60000;
+  const el = blockEl.querySelector(".timer.ft"), clock = el.querySelector(".clock"), status = el.querySelector(".ft-status");
+  const toggle = el.querySelector('[data-act="toggle"]'), finishBtn = el.querySelector('[data-act="finish"]');
+  const bar = blockEl.querySelector(".ft-bar span");
+  const sets = [...blockEl.querySelectorAll(".set")];
+  const key = "fortime";
+  const t = timers[key] = { elapsed: 0, startAt: null, iv: null, ended: false, warned: false };
+
+  const now = () => (t.startAt ? t.elapsed + (Date.now() - t.startAt) : t.elapsed);
+  const doneCount = () => sets.filter((s) => s.classList.contains("is-done")).length;
+
+  const publish = () => {
+    const e = Math.min(now(), cap), n = doneCount();
+    let text = "";
+    if (t.ended && n === sets.length && e < cap) text = fmtClock(e);
+    else if (t.ended && e >= cap) {
+      const last = sets.filter((s) => s.classList.contains("is-done")).pop();
+      text = `limite de ${b.minutes} min, chegou até ${last ? last.dataset.label : "o início"} (${n} de ${sets.length} séries)`;
+    } else if (t.ended) text = `${fmtClock(e)} (parou em ${n} de ${sets.length} séries)`;
+    forTimeResult = text ? { text } : null;
+    document.dispatchEvent(new CustomEvent("fortime-result"));
+  };
+
+  const draw = () => {
+    const e = Math.min(now(), cap);
+    clock.textContent = fmtClock(e);
+    bar.style.width = `${(e / cap) * 100}%`;
+    const left = cap - e;
+    status.textContent = t.ended ? (e >= cap ? "Tempo esgotado!" : `Terminou em ${fmtClock(e)}`) : `Limite: ${b.minutes}:00 · faltam ${fmtClock(left)} · ${doneCount()}/${sets.length} séries`;
+  };
+
+  const stopClock = () => { if (t.startAt) { t.elapsed += Date.now() - t.startAt; t.startAt = null; } clearInterval(t.iv); t.iv = null; el.classList.remove("running"); keepAwake(false); };
+  const end = () => {
+    stopClock(); t.ended = true; el.classList.add("done");
+    toggle.textContent = "Fim!"; toggle.disabled = true; finishBtn.disabled = true;
+    beep(990, 0.3, 3); draw(); publish();
+  };
+
+  const tick = () => {
+    const e = now();
+    if (!t.warned && cap - e <= 60000) { t.warned = true; beep(660, 0.15, 1); }
+    if (e >= cap) { t.elapsed = cap; t.startAt = null; return end(); }
+    draw();
+  };
+
+  toggle.addEventListener("click", () => {
+    if (t.ended) return;
+    if (t.iv) { stopClock(); toggle.textContent = "Continuar"; draw(); return; }
+    beep(880, 0.12, 1);
+    t.startAt = Date.now(); t.iv = setInterval(tick, 250);
+    el.classList.add("running"); toggle.textContent = "Pausar"; keepAwake(true);
+  });
+  finishBtn.addEventListener("click", () => { if (now() > 0 && !t.ended) end(); });
+
+  sets.forEach((li, i) => li.querySelector(".set-btn").addEventListener("click", () => {
+    if (li.classList.contains("is-done")) {
+      li.classList.remove("is-done"); li.querySelector(".set-split").textContent = "";
+    } else {
+      li.classList.add("is-done");
+      li.querySelector(".set-split").textContent = now() > 0 ? `aos ${fmtClock(Math.min(now(), cap))}` : "";
+      // última série com o relógio rodando = terminou
+      if (doneCount() === sets.length && t.iv) return end();
+    }
+    draw(); if (t.ended) publish();
+  }));
+
+  blockEl.querySelector('[data-act="ft-reset"]').addEventListener("click", () => {
+    stopClock(); Object.assign(t, { elapsed: 0, startAt: null, ended: false, warned: false });
+    el.classList.remove("done"); toggle.disabled = false; finishBtn.disabled = false; toggle.textContent = "Iniciar";
+    sets.forEach((li) => { li.classList.remove("is-done"); li.querySelector(".set-split").textContent = ""; });
+    draw(); forTimeResult = null; document.dispatchEvent(new CustomEvent("fortime-result"));
+  });
+  draw();
+}
+
 // ---------- placar genérico ("O que anotar") ----------
 function logHtml(w) {
   return `
@@ -418,7 +531,7 @@ function setupLog(w) {
     if (f.type === "stepper") return `${f.label.toLowerCase()}: ${v}`;
     if (f.type === "yesno") return `${f.label.toLowerCase()} ${v || "-"}`;
     if (f.type === "rpe") return `esforço ${v || "-"}/10`;
-    return `${f.label.toLowerCase()}: ${v || "nenhum"}`;
+    return `${f.label.toLowerCase()}: ${v || (f.auto ? "-" : "nenhum")}`;
   })].join(" | ");
   const update = () => { prev.textContent = summary(); };
 
@@ -429,6 +542,11 @@ function setupLog(w) {
     sg.dataset.val = b.dataset.v; sg.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); update();
   })));
   root.querySelectorAll("select[data-log], input[data-log]").forEach((el) => el.addEventListener("input", update));
+  w.log.filter((f) => f.auto === "fortime").forEach((f) => {
+    const input = root.querySelector(`[data-log="${f.id}"]`);
+    forTimeResult = null;
+    document.addEventListener("fortime-result", () => { input.value = forTimeResult ? forTimeResult.text : ""; update(); });
+  });
   update();
 
   document.getElementById("save").addEventListener("click", () => {
