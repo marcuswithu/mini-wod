@@ -80,6 +80,7 @@ function setupConverter(root) {
 let lastQuery = "";
 
 function renderHome() {
+  normalizeHistory();
   const workouts = [...WORKOUTS].sort((a, b) => b.number - a.number);
   const hist = loadHistory();
   app.innerHTML = `
@@ -111,8 +112,9 @@ function renderHome() {
       <h2 class="section-title">Histórico</h2>
       <ul class="hist">
         ${hist.slice().reverse().map((h) => `
-          <li><span>${fmtDate(h.date)} · ${esc(h.title)}</span>${h.summary ? `<em class="hist-sum">${esc(h.summary)}${h.sent === false ? " (ainda não enviado)" : ""}</em>` : `<strong>${h.rounds} voltas + ${h.extra} reps</strong>${h.rpe ? `<em>esforço sentido ${h.rpe}/10</em>` : ""}`}</li>`).join("")}
+          <li><span>${fmtDate(h.date)} · ${esc(h.title)}</span>${h.summary ? `<em class="hist-sum">${esc(h.summary)}${h.sent === false ? " · ainda não enviado" : ""}</em>` : `<strong>${h.rounds} voltas + ${h.extra} reps</strong>${h.rpe ? `<em>esforço sentido ${h.rpe}/10</em>` : ""}`}</li>`).join("")}
       </ul>
+      ${hist.some((h) => h.sent === false) ? `<button class="btn primary send-all" id="send-all">Enviar ${hist.filter((h) => h.sent === false).length} resultado(s) deste aparelho para a planilha</button><p class="muted small" id="send-msg"></p>` : ""}
     </section>` : ""}
   `;
 
@@ -138,6 +140,14 @@ function renderHome() {
   input.addEventListener("input", draw);
   draw();
   setupConverter(app);
+  const sendAll = document.getElementById("send-all");
+  if (sendAll) sendAll.addEventListener("click", async () => {
+    sendAll.disabled = true; const m = document.getElementById("send-msg"); m.textContent = "Enviando...";
+    let ok = 0; const pend = loadHistory().filter((h) => h.sent === false);
+    for (const h of pend) if (await sendResult(h)) ok++;
+    m.textContent = ok === pend.length ? `Pronto: ${ok} enviado(s).` : `Enviei ${ok} de ${pend.length}. Tente de novo com internet.`;
+    setTimeout(renderHome, 1500);
+  });
 }
 
 // ---------- página de movimento ----------
@@ -435,7 +445,7 @@ function setupForTime(blockEl, b) {
     else if (t.ended && e >= cap) {
       const last = sets.filter((s) => s.classList.contains("is-done")).pop();
       text = `limite de ${b.minutes} min, chegou até ${last ? last.dataset.label : "o início"} (${n} de ${sets.length} séries)`;
-    } else if (t.ended) text = `${fmtClock(e)} (parou em ${n} de ${sets.length} séries)`;
+    } else if (t.ended) text = n === 0 ? fmtClock(e) : `${fmtClock(e)} (parou em ${n} de ${sets.length} séries)`;
     forTimeResult = text ? { text } : null;
     document.dispatchEvent(new CustomEvent("fortime-result"));
   };
@@ -728,10 +738,36 @@ async function sendResult(rec) {
   } catch { return false; }
 }
 
+// registros salvos antes da ligação com o Forms: ganham id, placar, esforço e incômodos
+function normalizeHistory() {
+  const hist = loadHistory(); let changed = false;
+  hist.forEach((h, i) => {
+    if (h.id) return;
+    changed = true;
+    h.id = `old-${h.date}-${h.wod}-${i}`;
+    if (h.rounds != null) {
+      const w = WORKOUTS.find((x) => x.id === h.wod);
+      h.placar = `${h.rounds} voltas + ${h.extra || 0} reps (${h.rounds * (w ? roundReps(w) : 44) + (h.extra || 0)} reps)`;
+      h.esforco = h.rpe || ""; h.incomodos = "";
+      h.summary = `${h.title} | ${h.placar}${h.rpe ? ` | esforço ${h.rpe}/10` : ""}`;
+      h.detalhes = JSON.stringify({ voltas: h.rounds, extras: h.extra || 0, esforco: h.rpe || null });
+    } else if (h.summary) {
+      const parts = h.summary.split(" | ").slice(1);
+      const esf = parts.find((x) => x.startsWith("esforço ")), inc = parts.find((x) => x.startsWith("incômodos: "));
+      h.esforco = esf ? (esf.match(/esforço (\d+)/) || [])[1] || "" : "";
+      h.incomodos = inc ? inc.replace("incômodos: ", "") : "";
+      h.placar = parts.filter((x) => x !== esf && x !== inc).join(" | ").replace(/^tempo final: /, "").replace(/ \(parou em 0 de \d+ séries\)/, "");
+      h.detalhes = "";
+    }
+    h.sent = false;
+  });
+  if (changed) saveHistory(hist);
+}
+
 // reenvia o que ficou pendente (ex: salvo sem internet)
 async function flushPending() {
   if (!navigator.onLine) return;
-  for (const h of loadHistory().filter((x) => x.id && x.sent === false)) await sendResult(h);
+  for (const h of loadHistory().filter((x) => x.id && x.sent === false && !x.id.startsWith("old-"))) await sendResult(h);
 }
 
 function renderNotFound() {
