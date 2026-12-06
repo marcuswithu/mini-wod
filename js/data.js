@@ -23,7 +23,7 @@ const RESULTS = {
     incomodos: "entry.1524781039",
     detalhes: "entry.715839449"
   },
-  sheetId: ""
+  sheetId: "1kgi5b71O_YPNls_0mdJUhNst6YZA4Cj7esV0B_ugkrg"
 };
 
 // Seu equipamento (aparece como referência no conversor lb/kg)

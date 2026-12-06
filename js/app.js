@@ -107,15 +107,10 @@ function renderHome() {
 
     ${converterHtml()}
 
-    ${hist.length ? `
     <section>
       <h2 class="section-title">Histórico</h2>
-      <ul class="hist">
-        ${hist.slice().reverse().map((h) => `
-          <li><span>${fmtDate(h.date)} · ${esc(h.title)}</span>${h.summary ? `<em class="hist-sum">${esc(h.summary)}${h.sent === false ? " · ainda não enviado" : ""}</em>` : `<strong>${h.rounds} voltas + ${h.extra} reps</strong>${h.rpe ? `<em>esforço sentido ${h.rpe}/10</em>` : ""}`}</li>`).join("")}
-      </ul>
-      ${hist.some((h) => h.sent === false) ? `<button class="btn primary send-all" id="send-all">Enviar ${hist.filter((h) => h.sent === false).length} resultado(s) deste aparelho para a planilha</button><p class="muted small" id="send-msg"></p>` : ""}
-    </section>` : ""}
+      <div id="hist-box"><p class="muted small">Carregando...</p></div>
+    </section>
   `;
 
   const input = document.getElementById("q");
@@ -140,14 +135,7 @@ function renderHome() {
   input.addEventListener("input", draw);
   draw();
   setupConverter(app);
-  const sendAll = document.getElementById("send-all");
-  if (sendAll) sendAll.addEventListener("click", async () => {
-    sendAll.disabled = true; const m = document.getElementById("send-msg"); m.textContent = "Enviando...";
-    let ok = 0; const pend = loadHistory().filter((h) => h.sent === false);
-    for (const h of pend) if (await sendResult(h)) ok++;
-    m.textContent = ok === pend.length ? `Pronto: ${ok} enviado(s).` : `Enviei ${ok} de ${pend.length}. Tente de novo com internet.`;
-    setTimeout(renderHome, 1500);
-  });
+  fillHistory();
 }
 
 // ---------- página de movimento ----------
@@ -736,6 +724,56 @@ async function sendResult(rec) {
     const hist = loadHistory(); const h = hist.find((x) => x.id === rec.id); if (h) { h.sent = true; saveHistory(hist); }
     return true;
   } catch { return false; }
+}
+
+// ---------- leitura da planilha (histórico universal) ----------
+let sheetCache = null; // { rows, at }
+async function loadSheet() {
+  if (typeof RESULTS === "undefined" || !RESULTS.sheetId) return null;
+  if (sheetCache && Date.now() - sheetCache.at < 60000) return sheetCache.rows;
+  const url = `https://docs.google.com/spreadsheets/d/${RESULTS.sheetId}/gviz/tq?tqx=out:json&headers=1&t=${Date.now()}`;
+  const txt = await (await fetch(url)).text();
+  const json = JSON.parse(txt.slice(txt.indexOf("{"), txt.lastIndexOf("}") + 1));
+  const cols = json.table.cols.map((c) => norm(c.label));
+  const idx = (name) => cols.findIndex((c) => c.startsWith(name));
+  const ci = { wod: idx("wod"), data: idx("data"), placar: idx("placar"), esf: idx("esforco"), inc: idx("incomodos"), det: idx("detalhes") };
+  const cell = (r, i) => (i < 0 || !r.c[i] ? "" : String(r.c[i].f != null && i === ci.data ? r.c[i].f : r.c[i].v != null ? r.c[i].v : ""));
+  const rows = json.table.rows.map((r) => {
+    const wod = cell(r, ci.wod), w = WORKOUTS.find((x) => x.id === wod);
+    const d = cell(r, ci.data).trim(), m = d.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    return { wod, title: w ? w.title : wod, date: m ? `${m[3]}-${m[2]}-${m[1]}` : d, placar: cell(r, ci.placar), esforco: cell(r, ci.esf), incomodos: cell(r, ci.inc), detalhes: cell(r, ci.det), fromSheet: true };
+  }).filter((r) => r.wod);
+  sheetCache = { rows, at: Date.now() };
+  return rows;
+}
+
+function histItemHtml(h) {
+  const parts = [h.placar || h.summary || "", h.esforco ? `esforço ${h.esforco}/10` : "", h.incomodos ? `incômodos: ${h.incomodos}` : ""].filter(Boolean).join(" | ");
+  return `<li><span>${fmtDate(h.date)} · ${esc(h.title)}</span><em class="hist-sum">${esc(parts)}${h.sent === false ? " · ainda não enviado" : ""}</em></li>`;
+}
+
+async function fillHistory() {
+  const box = document.getElementById("hist-box");
+  if (!box) return;
+  const local = loadHistory();
+  const pending = local.filter((h) => h.sent === false);
+  let rows = null;
+  try { rows = await loadSheet(); } catch { rows = null; }
+  if (!box.isConnected) return;
+  const list = (rows ? [...rows, ...pending] : local).slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  const src = rows ? "Da planilha: aparece igual em qualquer aparelho." : (RESULTS.sheetId ? "Não consegui ler a planilha agora. Mostrando o que está salvo neste aparelho." : "");
+  box.innerHTML = list.length ? `
+    <ul class="hist">${list.map(histItemHtml).join("")}</ul>
+    ${pending.length ? `<button class="btn primary send-all" id="send-all">Enviar ${pending.length} resultado(s) deste aparelho para a planilha</button><p class="muted small" id="send-msg"></p>` : ""}
+    ${src ? `<p class="muted small">${src}</p>` : ""}` : `<p class="muted small">${src || "Nenhum resultado ainda."}</p>`;
+  const sendAll = document.getElementById("send-all");
+  if (sendAll) sendAll.addEventListener("click", async () => {
+    sendAll.disabled = true; const m = document.getElementById("send-msg"); m.textContent = "Enviando...";
+    let ok = 0; const pend = loadHistory().filter((h) => h.sent === false);
+    for (const h of pend) if (await sendResult(h)) ok++;
+    m.textContent = ok === pend.length ? `Pronto: ${ok} enviado(s). A planilha pode levar alguns segundos para mostrar.` : `Enviei ${ok} de ${pend.length}. Tente de novo com internet.`;
+    sheetCache = null; setTimeout(fillHistory, 4000);
+  });
 }
 
 // registros salvos antes da ligação com o Forms: ganham id, placar, esforço e incômodos
