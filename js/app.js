@@ -111,7 +111,7 @@ function renderHome() {
       <h2 class="section-title">Histórico</h2>
       <ul class="hist">
         ${hist.slice().reverse().map((h) => `
-          <li><span>${fmtDate(h.date)} · ${esc(h.title)}</span>${h.summary ? `<em class="hist-sum">${esc(h.summary)}</em>` : `<strong>${h.rounds} voltas + ${h.extra} reps</strong>${h.rpe ? `<em>esforço sentido ${h.rpe}/10</em>` : ""}`}</li>`).join("")}
+          <li><span>${fmtDate(h.date)} · ${esc(h.title)}</span>${h.summary ? `<em class="hist-sum">${esc(h.summary)}${h.sent === false ? " (ainda não enviado)" : ""}</em>` : `<strong>${h.rounds} voltas + ${h.extra} reps</strong>${h.rpe ? `<em>esforço sentido ${h.rpe}/10</em>` : ""}`}</li>`).join("")}
       </ul>
     </section>` : ""}
   `;
@@ -592,6 +592,7 @@ function logHtml(w) {
   return `
     <section class="block score log">
       <h3>O que anotar</h3>
+      <div class="log-row"><span class="lbl">Data do treino</span><input type="date" id="log-date" value="${todayIso()}"></div>
       ${w.log.map((f) => {
         if (f.type === "stepper") return `
           <div class="log-row"><span class="lbl">${esc(f.label)}</span>
@@ -669,15 +670,68 @@ function setupLog(w) {
   });
   update();
 
-  document.getElementById("save").addEventListener("click", () => {
-    const hist = loadHistory();
-    hist.push({ wod: w.id, title: w.title, date: todayIso(), summary: summary() });
-    msg.textContent = saveHistory(hist) ? "Salvo neste aparelho. Aparece no histórico da tela inicial." : "Não consegui salvar neste navegador. Use \"Copiar\".";
+  // valores estruturados (coluna "Detalhes") e placar curto (coluna "Placar")
+  const values = () => {
+    const o = {};
+    w.log.forEach((f) => {
+      if (f.type === "interval-grid") o[f.id] = { passadas: intervalRounds, itens: ivBlock.items.map((it, i) => ({ nome: ivName(it), reps: Array.from({ length: intervalRounds }, (_, r) => (gridVals[`${i}-${r}`] ? +gridVals[`${i}-${r}`] : null)) })) };
+      else if (f.type === "stepper") o[f.id] = +get(f.id);
+      else o[f.id] = get(f.id) || null;
+    });
+    const sp = [...app.querySelectorAll(".set")].map((li) => li.querySelector(".set-split").textContent.replace("aos ", "")).filter(Boolean);
+    if (sp.length) o.parciais = sp;
+    return o;
+  };
+  const placar = () => {
+    const v = values(), amrap = w.blocks.find((b) => b.type === "amrap");
+    if (amrap && "voltas" in v) return `${v.voltas} voltas + ${v.extras || 0} reps (${v.voltas * roundReps(w) + (v.extras || 0)} reps)`;
+    return w.log.filter((f) => f.type !== "rpe" && f.id !== "incomodos").map((f) => {
+      if (f.type === "interval-grid") return gridSummary();
+      const x = get(f.id);
+      if (f.type === "yesno") return `${f.label.toLowerCase()} ${x || "-"}`;
+      return f.type === "stepper" ? `${f.label.toLowerCase()}: ${x}` : (x || "-");
+    }).join(" | ");
+  };
+  const fieldVal = (type) => { const f = w.log.find((x) => x.type === type); return f ? get(f.id) : ""; };
+  const inc = () => { const f = w.log.find((x) => x.id === "incomodos"); return f ? get(f.id) || "nenhum" : ""; };
+  const dateIso = () => document.getElementById("log-date").value || todayIso();
+
+  document.getElementById("save").addEventListener("click", async () => {
+    const rec = {
+      wod: w.id, title: w.title, date: dateIso(), summary: summary(),
+      placar: placar(), esforco: fieldVal("rpe"), incomodos: inc(),
+      detalhes: JSON.stringify(values()), id: `${Date.now()}`, sent: false
+    };
+    const hist = loadHistory(); hist.push(rec); saveHistory(hist);
+    msg.textContent = "Enviando...";
+    const ok = await sendResult(rec);
+    msg.textContent = ok ? "Salvo e enviado para a planilha." : "Salvo neste aparelho. Sem conexão agora: envio de novo quando o app abrir com internet.";
   });
   document.getElementById("copy").addEventListener("click", async () => {
-    const text = `${summary()} | ${fmtDate(todayIso())}`;
+    const text = `${summary()} | ${fmtDate(dateIso())}`;
     try { await navigator.clipboard.writeText(text); msg.textContent = "Copiado!"; } catch { msg.textContent = text; }
   });
+}
+
+// ---------- envio para o Google Forms ----------
+async function sendResult(rec) {
+  if (typeof RESULTS === "undefined" || !RESULTS.formAction) return false;
+  const e = RESULTS.entries;
+  const body = new URLSearchParams({
+    [e.wod]: rec.wod, [e.data]: fmtDate(rec.date), [e.placar]: rec.placar || rec.summary || "",
+    [e.esforco]: rec.esforco || "", [e.incomodos]: rec.incomodos || "", [e.detalhes]: rec.detalhes || ""
+  });
+  try {
+    await fetch(RESULTS.formAction, { method: "POST", mode: "no-cors", body });
+    const hist = loadHistory(); const h = hist.find((x) => x.id === rec.id); if (h) { h.sent = true; saveHistory(hist); }
+    return true;
+  } catch { return false; }
+}
+
+// reenvia o que ficou pendente (ex: salvo sem internet)
+async function flushPending() {
+  if (!navigator.onLine) return;
+  for (const h of loadHistory().filter((x) => x.id && x.sent === false)) await sendResult(h);
 }
 
 function renderNotFound() {
@@ -693,4 +747,6 @@ function route() {
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
+window.addEventListener("online", flushPending);
 route();
+flushPending();

@@ -11,6 +11,21 @@
 //   Treino novo: copie o último bloco, troque o id (ex: "wod-02") e ajuste.
 // =====================================================================
 
+// Onde os resultados são gravados (Google Forms "miniWOD_Resultados").
+// sheetId fica vazio até a planilha de respostas ser ligada ao Forms.
+const RESULTS = {
+  formAction: "https://docs.google.com/forms/d/e/1FAIpQLSf8Pq0nB51Zv1It3bpx1ksMq6__bJOFU1F5uto4Mu7Z8AVYQA/formResponse",
+  entries: {
+    wod: "entry.1141348763",
+    data: "entry.1940688413",
+    placar: "entry.1329701149",
+    esforco: "entry.434746620",
+    incomodos: "entry.1524781039",
+    detalhes: "entry.715839449"
+  },
+  sheetId: ""
+};
+
 // Seu equipamento (aparece como referência no conversor lb/kg)
 const EQUIPMENT = [
   { name: "Meu kettlebell", kg: 16 }
@@ -137,6 +152,12 @@ const WORKOUTS = [
           { move: "mountain-climber", reps: "10 por perna", count: 20 }
         ]
       }
+    ],
+    log: [
+      { id: "voltas",    label: "Voltas completas", type: "stepper", start: 0 },
+      { id: "extras",    label: "Reps extras",      type: "stepper", start: 0 },
+      { id: "esforco",   label: "Esforço sentido",  type: "rpe" },
+      { id: "incomodos", label: "Incômodos",        type: "text", placeholder: "ex: lombar, ombro, nada" }
     ]
   },
   {
