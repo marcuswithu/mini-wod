@@ -49,6 +49,7 @@ No bloco `amrap`, o campo `count` é o número de repetições que conta para o 
 - `amrap`: timer + placar de voltas e reps extras (`count` = reps que contam por volta).
 - `emom`: timer que mostra minuto e ciclo, destaca o exercício da vez e apita na virada do minuto (com aviso nos 3 últimos segundos). Cada item é um minuto do ciclo, na ordem.
 - `fortime`: cronômetro que conta pra cima até o limite (`minutes`). `parts` lista os blocos e séries, que viram um checklist com o tempo parcial de cada uma. Ao tocar na última série (ou em "Terminei", ou ao estourar o limite), o tempo final ou até onde chegou vai sozinho para o campo do log com `auto: "fortime"`.
+- `interval`: timer de trabalho/descanso (`work` e `rest` em segundos), com `rounds` passadas (padrão) e `roundOptions` para escolher na tela (ex: 2 ou 3). Mostra o exercício da vez, o próximo na troca e apita nas viradas. O campo de log `interval-grid` vira uma tabela de repetições por exercício e por passada (`short` = nome curto na tabela).
 - `avoid` (opcional, no treino): aviso de "Quando não fazer".
 - `tips` (opcional, no movimento): dica de execução na página do movimento.
 - `log` (opcional, no treino): vira o formulário "O que anotar". Tipos de campo: `stepper`, `yesno`, `rpe`, `text`.
@@ -60,3 +61,4 @@ No bloco `amrap`, o campo `count` é o número de repetições que conta para o 
 | 1 | 27/11/2026 | AMRAP 15 min | Calibração, esforço 7/10 |
 | 2 | 01/12/2026 | EMOM 16 min | Força, esforço 7 a 8/10 |
 | 3 | 02/12/2026 | For Time (limite 18 min) | Volume, esforço 8/10 |
+| 4 | 06/12/2026 | Intervalado 40/20 | Leve, esforço 8/10 |

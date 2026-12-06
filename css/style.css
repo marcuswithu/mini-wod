@@ -195,3 +195,21 @@ section { margin-bottom: 28px; }
 .set.is-done .set-text { text-decoration: line-through; color: var(--muted); }
 .set.is-done .set-part { color: var(--good); }
 .small-btn { width: 100%; font-size: 14px; padding: 9px; }
+
+/* ---------- WOD 4: intervalado ---------- */
+.iv-rounds { border-top: 0; padding-top: 6px; }
+.iv-rounds .seg button { padding: 8px 12px; font-size: 14px; }
+.seg button:disabled { opacity: .5; }
+.timer.iv .phase { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.timer.iv[data-phase="work"] { background: rgba(255,106,43,.16); }
+.timer.iv[data-phase="work"] .phase, .timer.iv[data-phase="work"] .clock { color: var(--accent); }
+.timer.iv[data-phase="rest"] { background: rgba(56,189,248,.12); }
+.timer.iv[data-phase="rest"] .phase, .timer.iv[data-phase="rest"] .clock { color: #38bdf8; }
+.timer.iv[data-phase="done"] .clock, .timer.iv[data-phase="done"] .phase { color: var(--good); }
+.item.is-next { outline: 2px dashed #38bdf8; outline-offset: 4px; }
+
+.rep-grid { width: 100%; border-collapse: collapse; margin-top: 8px; }
+.rep-grid th { font-size: 12px; color: var(--muted); font-weight: 700; padding: 4px; text-align: center; }
+.rep-grid td { padding: 4px; }
+.rep-grid td:first-child { font-weight: 600; font-size: 15px; white-space: nowrap; padding-right: 10px; }
+.rep-grid input { width: 100%; text-align: center; font-size: 18px; font-weight: 700; padding: 8px 4px !important; }

@@ -307,11 +307,11 @@ function renderWorkout(id) {
     ${w.blocks.map((b, bi) => `
       <section class="block block-${b.type}">
         <div class="block-head">
-          <h2>${esc(b.title)} <small>${b.type === "fortime" ? `limite ${b.minutes} min` : `${b.minutes} min`}</small></h2>
+          <h2>${esc(b.title)} <small class="block-min">${b.type === "fortime" ? `limite ${b.minutes} min` : b.type === "interval" ? `${intervalMinutes(b, b.rounds)} min` : `${b.minutes} min`}</small></h2>
         </div>
         ${b.instructions ? `<p class="muted">${esc(b.instructions)}</p>` : ""}
-        ${b.type === "fortime" ? forTimeHtml(b) : timerHtml(`${w.id}-${bi}`, b.minutes, b.type === "emom" ? b.items.length : 0)}
-        <ul class="items">${b.items.map((it, i) => itemHtml(it, b.type === "warmup" || b.type === "cooldown", b.type === "emom" ? `Minuto ${i + 1}` : "")).join("")}</ul>
+        ${b.type === "fortime" ? forTimeHtml(b) : b.type === "interval" ? intervalHtml(b) : timerHtml(`${w.id}-${bi}`, b.minutes, b.type === "emom" ? b.items.length : 0)}
+        <ul class="items">${b.items.map((it, i) => itemHtml(it, b.type === "warmup" || b.type === "cooldown", b.type === "emom" ? `Minuto ${i + 1}` : b.type === "interval" ? `Exercício ${i + 1}` : "")).join("")}</ul>
         ${b.type === "fortime" ? setsHtml(b) : ""}
         ${b.type === "amrap" && !w.log ? scoreHtml(perRound) : ""}
       </section>`).join("")}
@@ -321,7 +321,8 @@ function renderWorkout(id) {
     ${converterHtml()}
   `;
 
-  app.querySelectorAll(".timer:not(.ft)").forEach(setupTimer);
+  app.querySelectorAll(".timer:not(.ft):not(.iv)").forEach(setupTimer);
+  app.querySelectorAll(".block-interval").forEach((el) => setupInterval(el, w.blocks.find((b) => b.type === "interval")));
   app.querySelectorAll(".block-fortime").forEach((el) => setupForTime(el, w.blocks.find((b) => b.type === "fortime")));
   setupConverter(app);
   app.querySelectorAll(".item.checkable").forEach((li) => {
@@ -491,6 +492,101 @@ function setupForTime(blockEl, b) {
   draw();
 }
 
+// ---------- Intervalado (trabalho/descanso) ----------
+const intervalMinutes = (b, rounds) => Math.round((rounds * b.items.length * (b.work + b.rest)) / 60);
+let intervalRounds = 2; // passadas escolhidas (lido pelo placar)
+
+function intervalHtml(b) {
+  const opts = b.roundOptions || [b.rounds];
+  return `
+    ${opts.length > 1 ? `
+    <div class="log-row iv-rounds"><span class="lbl">Passadas</span>
+      <div class="seg">${opts.map((n) => `<button data-rounds="${n}" class="${n === b.rounds ? "on" : ""}">${n} (${intervalMinutes(b, n)} min)</button>`).join("")}</div>
+    </div>` : ""}
+    <div class="timer iv">
+      <div class="clock-wrap">
+        <div class="phase">Pronto</div>
+        <div class="clock">${fmtClock(b.work * 1000)}</div>
+        <div class="emom-status iv-status"></div>
+      </div>
+      <div class="timer-btns">
+        <button class="btn primary" data-act="toggle">Iniciar</button>
+        <button class="btn ghost" data-act="reset">Zerar</button>
+      </div>
+    </div>`;
+}
+
+function setupInterval(blockEl, b) {
+  const el = blockEl.querySelector(".timer.iv"), clock = el.querySelector(".clock"), phaseEl = el.querySelector(".phase"), status = el.querySelector(".iv-status");
+  const toggle = el.querySelector('[data-act="toggle"]');
+  const items = [...blockEl.querySelectorAll(".items .item")];
+  const slot = (b.work + b.rest) * 1000, n = b.items.length;
+  const name = (i) => b.items[i].short || (MOVEMENTS[b.items[i].move] || {}).name || "";
+  const t = timers.interval = { elapsed: 0, startAt: null, iv: null, ended: false, lastKey: null, lastSec: null };
+  let rounds = b.rounds;
+  intervalRounds = rounds;
+  const total = () => rounds * n * slot;
+  const now = () => (t.startAt ? t.elapsed + (Date.now() - t.startAt) : t.elapsed);
+
+  const draw = () => {
+    const e = Math.min(now(), total());
+    const idx = Math.min(rounds * n - 1, Math.floor(e / slot));
+    const round = Math.floor(idx / n), ex = idx % n;
+    const inSlot = e - idx * slot, working = inSlot < b.work * 1000;
+    const left = working ? b.work * 1000 - inSlot : slot - inSlot;
+    const isLast = idx === rounds * n - 1;
+    if (t.ended) {
+      phaseEl.textContent = "Fim!"; clock.textContent = "00:00"; status.textContent = `${rounds} passadas concluídas`;
+      el.dataset.phase = "done"; items.forEach((li) => li.classList.remove("is-now", "is-next")); return;
+    }
+    el.dataset.phase = !t.startAt && e === 0 ? "ready" : working ? "work" : "rest";
+    phaseEl.textContent = el.dataset.phase === "ready" ? `Primeiro: ${name(0)}` : working ? `Trabalho: ${name(ex)}` : (isLast ? "Descanso final" : `Troca: próximo ${name((ex + 1) % n)}`);
+    clock.textContent = fmtClock(left);
+    status.textContent = `Passada ${round + 1} de ${rounds} · exercício ${ex + 1} de ${n} · faltam ${fmtClock(total() - e)}`;
+    items.forEach((li, i) => {
+      li.classList.toggle("is-now", e > 0 && working && i === ex);
+      li.classList.toggle("is-next", e > 0 && !working && i === (ex + 1) % n && !isLast);
+    });
+    // bipes: 3-2-1 antes de cada virada, bipe longo ao começar trabalho, duplo ao trocar
+    if (t.startAt) {
+      const key = `${idx}-${working}`, sec = Math.ceil(left / 1000);
+      if (key !== t.lastKey) { if (t.lastKey !== null) (working ? beep(990, 0.35, 1) : beep(520, 0.15, 2)); t.lastKey = key; }
+      else if (sec <= 3 && sec !== t.lastSec) beep(660, 0.1, 1);
+      t.lastSec = sec;
+    }
+  };
+
+  const stopClock = () => { if (t.startAt) { t.elapsed += Date.now() - t.startAt; t.startAt = null; } clearInterval(t.iv); t.iv = null; el.classList.remove("running"); keepAwake(false); };
+  const tick = () => {
+    if (now() >= total()) { stopClock(); t.elapsed = total(); t.ended = true; el.classList.add("done"); toggle.textContent = "Fim!"; toggle.disabled = true; beep(990, 0.3, 3); }
+    draw();
+  };
+
+  toggle.addEventListener("click", () => {
+    if (t.ended) return;
+    if (t.iv) { stopClock(); toggle.textContent = "Continuar"; draw(); return; }
+    if (now() === 0) { beep(990, 0.35, 1); t.lastKey = "0-true"; }
+    t.startAt = Date.now(); t.iv = setInterval(tick, 200);
+    el.classList.add("running"); toggle.textContent = "Pausar"; keepAwake(true);
+    blockEl.querySelectorAll("[data-rounds]").forEach((x) => (x.disabled = true));
+  });
+  const reset = () => {
+    stopClock(); Object.assign(t, { elapsed: 0, startAt: null, ended: false, lastKey: null, lastSec: null });
+    el.classList.remove("done"); toggle.disabled = false; toggle.textContent = "Iniciar";
+    blockEl.querySelectorAll("[data-rounds]").forEach((x) => (x.disabled = false));
+    draw();
+  };
+  el.querySelector('[data-act="reset"]').addEventListener("click", reset);
+
+  blockEl.querySelectorAll("[data-rounds]").forEach((btn) => btn.addEventListener("click", () => {
+    rounds = +btn.dataset.rounds; intervalRounds = rounds;
+    blockEl.querySelectorAll("[data-rounds]").forEach((x) => x.classList.toggle("on", x === btn));
+    blockEl.querySelector(".block-min").textContent = `${intervalMinutes(b, rounds)} min`;
+    reset(); document.dispatchEvent(new CustomEvent("interval-rounds"));
+  }));
+  draw();
+}
+
 // ---------- placar genérico ("O que anotar") ----------
 function logHtml(w) {
   return `
@@ -504,6 +600,10 @@ function logHtml(w) {
         if (f.type === "yesno") return `
           <div class="log-row"><span class="lbl">${esc(f.label)}</span>
             <div class="seg" data-log="${f.id}" data-val=""><button data-v="sim">Sim</button><button data-v="não">Não</button></div>
+          </div>`;
+        if (f.type === "interval-grid") return `
+          <div class="log-row col"><span class="lbl">${esc(f.label)}</span>
+            <div class="grid-wrap" data-grid="${f.id}"></div>
           </div>`;
         if (f.type === "rpe") return `
           <div class="log-row"><span class="lbl">${esc(f.label)}</span>
@@ -526,11 +626,27 @@ function logHtml(w) {
 function setupLog(w) {
   const root = app.querySelector(".log"), msg = document.getElementById("score-msg"), prev = document.getElementById("log-preview");
   const get = (id) => { const el = root.querySelector(`[data-log="${id}"]`); return el.dataset.val !== undefined ? el.dataset.val : el.value.trim(); };
+  const ivBlock = w.blocks.find((b) => b.type === "interval");
+  const gridVals = {}; // "item-passada" -> valor
+  const ivName = (it) => it.short || (MOVEMENTS[it.move] || {}).name || it.text;
+  const drawGrid = (gw) => {
+    const R = intervalRounds;
+    gw.innerHTML = `<table class="rep-grid"><thead><tr><th></th>${Array.from({ length: R }, (_, r) => `<th>${r + 1}ª</th>`).join("")}</tr></thead><tbody>
+      ${ivBlock.items.map((it, i) => `<tr><td>${esc(ivName(it))}</td>${Array.from({ length: R }, (_, r) => `<td><input type="text" inputmode="numeric" data-cell="${i}-${r}" value="${gridVals[`${i}-${r}`] || ""}" placeholder="-"></td>`).join("")}</tr>`).join("")}
+    </tbody></table>`;
+    gw.querySelectorAll("input").forEach((inp) => inp.addEventListener("input", () => { gridVals[inp.dataset.cell] = inp.value.replace(/\D/g, ""); update(); }));
+  };
+  const gridSummary = () => {
+    const R = intervalRounds;
+    const done = Array.from({ length: R }, (_, r) => ivBlock.items.some((_, i) => gridVals[`${i}-${r}`])).filter(Boolean).length;
+    return [`passadas: ${done || "-"} de ${R}`, ...ivBlock.items.map((it, i) => `${ivName(it)} ${Array.from({ length: R }, (_, r) => gridVals[`${i}-${r}`] || "-").join("/")}`)].join(" | ");
+  };
   const summary = () => [w.title, ...w.log.map((f) => {
-    const v = get(f.id);
+    const v = f.type === "interval-grid" ? "" : get(f.id);
     if (f.type === "stepper") return `${f.label.toLowerCase()}: ${v}`;
     if (f.type === "yesno") return `${f.label.toLowerCase()} ${v || "-"}`;
     if (f.type === "rpe") return `esforço ${v || "-"}/10`;
+    if (f.type === "interval-grid") return gridSummary();
     return `${f.label.toLowerCase()}: ${v || (f.auto ? "-" : "nenhum")}`;
   })].join(" | ");
   const update = () => { prev.textContent = summary(); };
@@ -542,6 +658,10 @@ function setupLog(w) {
     sg.dataset.val = b.dataset.v; sg.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); update();
   })));
   root.querySelectorAll("select[data-log], input[data-log]").forEach((el) => el.addEventListener("input", update));
+  root.querySelectorAll("[data-grid]").forEach((gw) => {
+    drawGrid(gw);
+    document.addEventListener("interval-rounds", () => { if (gw.isConnected) { drawGrid(gw); update(); } });
+  });
   w.log.filter((f) => f.auto === "fortime").forEach((f) => {
     const input = root.querySelector(`[data-log="${f.id}"]`);
     forTimeResult = null;

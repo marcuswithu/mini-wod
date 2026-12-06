@@ -38,42 +38,49 @@ const MOVEMENTS = {
   "good-morning": {
     name: "Good morning",
     gif: "gifs/good-morning.gif",
+    tips: "Mãos atrás da cabeça, joelhos levemente flexionados, leve o quadril para trás com as costas retas.",
     category: "Posterior / lombar",
     aliases: ["bom dia", "flexao de quadril", "hip hinge"]
   },
   "swing": {
     name: "Kettlebell swing",
     gif: "gifs/swing.gif",
+    tips: "Movimento de quadril, não de agachamento. O kettlebell passa entre e atrás das pernas no fundo e sobe até a altura do peito (nunca acima da cabeça). O braço só guia. Contraia glúteo e abdômen no topo. Se a lombar arredondar, pare.",
     category: "Kettlebell",
     aliases: ["swing", "kb swing", "kettlebell", "balanco"]
   },
   "goblet-squat": {
     name: "Goblet squat",
     gif: "gifs/goblet-squat.gif",
+    tips: "Kettlebell colado no peito, tronco ereto, calcanhar no chão, quadril abaixo do joelho.",
     category: "Kettlebell",
     aliases: ["agachamento goblet", "agachamento com kettlebell", "squat", "agachamento"]
   },
   "flexao-inclinada": {
     name: "Flexão inclinada",
     gif: "gifs/flexao-inclinada.gif",
+    tips: "Corpo reto como tábua, sem o quadril cair. Peito até a borda do apoio (beirada da cama ou móvel firme).",
     category: "Empurrar",
     aliases: ["incline push-up", "incline push up", "push-up", "flexao", "flexao no caixote"]
   },
   "mountain-climber": {
     name: "Mountain climber",
     gif: "gifs/mountain-climber.gif",
+    tips: "Quadril na altura dos ombros (não em V invertido), joelho perto do peito.",
     category: "Core / cardio",
     aliases: ["escalador", "alpinista", "mountain climbers"]
   },
   "burpee": {
     name: "Burpee",
     gif: "gifs/burpee.gif",
+    tips: "Em dois tempos (um pé de cada vez) quando necessário. O quadril não afunda na prancha. Flexão no fundo é opcional.",
     category: "Corpo inteiro / cardio",
     aliases: ["burpees", "sapo"]
   },
   "remada-unilateral": {
     name: "Remada unilateral",
     gif: "gifs/remada-unilateral.gif",
+    tips: "Cotovelo colado ao corpo, puxe em direção ao quadril, costas retas e tronco sem girar. A outra mão fica apoiada num móvel firme.",
     category: "Puxar / kettlebell",
     aliases: ["remada", "one arm row", "kettlebell row", "kb row", "row", "serrote"]
   },
@@ -276,6 +283,72 @@ const WORKOUTS = [
       { id: "tempo",     label: "Tempo final", type: "text", auto: "fortime", placeholder: "preenche sozinho pelo cronômetro" },
       { id: "esforco",   label: "Esforço sentido", type: "rpe" },
       { id: "incomodos", label: "Incômodos", type: "text", placeholder: "ex: lombar, joelho, nada" }
+    ]
+  },
+  {
+    id: "wod-04",
+    number: 4,
+    title: "WOD 4",
+    date: "2026-12-06",
+    format: "Intervalado 40/20",
+    mode: "Leve",
+    effort: 8,
+    totalTime: "uns 20 min",
+    equipment: ["Kettlebell de 16 kg", "Colchonete"],
+    watch: "Treino Funcional de Força, com um segmento no fim do aquecimento e outro a cada passada.",
+    notes: [
+      "40 s fortes e contínuos, esforço 8 de 10. Os 20 s são para trocar de exercício.",
+      "Conte as repetições de cada exercício na 1ª passada e tente igualar na 2ª.",
+      "Mais leve de propósito: bom para o dia seguinte a um treino longo (ex.: depois do Hyrox).",
+      "Progressão: quando mantiver as repetições nas 2 passadas, suba para 3 passadas (15 min)."
+    ],
+    blocks: [
+      {
+        type: "warmup",
+        title: "Aquecimento",
+        minutes: 5,
+        items: [
+          { move: "rotacao-quadril",      reps: "10 pra cada lado" },
+          { move: "circulo-braco",        reps: "10 + 10", detail: "pra frente e pra trás" },
+          { move: "agachamento-sem-peso", reps: "10" },
+          { move: "good-morning",         reps: "10" },
+          { move: "burpee",               reps: "5", detail: "lentos, em dois tempos" },
+          { move: "swing",                reps: "2 x 10", detail: "leves" },
+          { move: "remada-unilateral",    reps: "5 de cada lado", detail: "leves" }
+        ]
+      },
+      {
+        type: "interval",
+        title: "Intervalado 40/20",
+        work: 40,           // segundos de trabalho
+        rest: 20,           // segundos para trocar
+        rounds: 2,          // passadas (padrão)
+        roundOptions: [2, 3],
+        instructions: "Cada exercício com 40 s de trabalho e 20 s para trocar. Uma passada = 5 min. O timer avisa a hora de começar e de trocar.",
+        items: [
+          { move: "swing",             reps: "40 s", short: "Swing" },
+          { move: "burpee",            reps: "40 s", short: "Burpee" },
+          { move: "goblet-squat",      reps: "40 s", short: "Goblet squat" },
+          { move: "remada-unilateral", reps: "40 s", detail: "lado esquerdo", short: "Remada E" },
+          { move: "remada-unilateral", reps: "40 s", detail: "lado direito",  short: "Remada D" }
+        ]
+      },
+      {
+        type: "cooldown",
+        title: "Volta à calma",
+        minutes: 4,
+        items: [
+          { text: "Caminhar",                          reps: "1 min",          detail: "respirando pelo nariz" },
+          { text: "Alongamento de posterior de coxa",  reps: "30 s cada lado", detail: "perna estendida sobre um apoio baixo" },
+          { text: "Alongamento de peitoral",           reps: "30 s",           detail: "no batente da porta" },
+          { text: "Posição de criança",                reps: "30 s" }
+        ]
+      }
+    ],
+    log: [
+      { id: "reps",      label: "Repetições por passada", type: "interval-grid" },
+      { id: "esforco",   label: "Esforço sentido", type: "rpe" },
+      { id: "incomodos", label: "Incômodos", type: "text", placeholder: "ex: lombar, ombro, nada" }
     ]
   }
 ];
