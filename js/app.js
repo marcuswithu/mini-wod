@@ -321,7 +321,9 @@ function renderWorkout(id) {
 
   app.querySelectorAll(".timer:not(.ft):not(.iv)").forEach(setupTimer);
   app.querySelectorAll(".block-interval").forEach((el) => setupInterval(el, w.blocks.find((b) => b.type === "interval")));
-  app.querySelectorAll(".block-fortime").forEach((el) => setupForTime(el, w.blocks.find((b) => b.type === "fortime")));
+  forTimeResult = null;
+  app.querySelectorAll(".block-fortime").forEach((el) => setupForTime(el, w.blocks.find((b) => b.type === "fortime"), w.id));
+  setupMoveOverlay();
   setupConverter(app);
   app.querySelectorAll(".item.checkable").forEach((li) => {
     li.querySelector(".check").addEventListener("click", () => li.classList.toggle("is-done"));
@@ -381,6 +383,29 @@ function setupScore(w, perRound) {
   });
 }
 
+// ---------- GIF do movimento por cima do treino (não sai da página nem zera o timer) ----------
+function setupMoveOverlay() {
+  app.querySelectorAll("a.item-name").forEach((a) => a.addEventListener("click", (ev) => {
+    const id = decodeURIComponent((a.getAttribute("href") || "").split("/").pop());
+    const m = MOVEMENTS[id];
+    if (!m) return;
+    ev.preventDefault();
+    const ov = document.createElement("div");
+    ov.className = "overlay";
+    ov.innerHTML = `
+      <div class="overlay-card" role="dialog" aria-label="${esc(m.name)}">
+        <div class="overlay-head"><strong>${esc(m.name)}</strong><button class="overlay-x" aria-label="Fechar">✕</button></div>
+        <div class="gif-frame big"><img src="${m.gif}" alt="${esc(m.name)}"></div>
+        ${m.tips ? `<p class="tips">${esc(m.tips)}</p>` : ""}
+        <button class="btn ghost overlay-close">Voltar ao treino</button>
+      </div>`;
+    const close = () => ov.remove();
+    ov.addEventListener("click", (e) => { if (e.target === ov) close(); });
+    ov.querySelectorAll(".overlay-x, .overlay-close").forEach((x) => x.addEventListener("click", close));
+    document.body.appendChild(ov);
+  }));
+}
+
 // ---------- For Time (conta pra cima, com limite) ----------
 function forTimeHtml(b) {
   return `
@@ -414,7 +439,8 @@ function setsHtml(b) {
 
 let forTimeResult = null; // { text } lido pelo "O que anotar"
 
-function setupForTime(blockEl, b) {
+function setupForTime(blockEl, b, wId) {
+  const storeKey = `miniwod.ft.${wId}`;
   const cap = b.minutes * 60000;
   const el = blockEl.querySelector(".timer.ft"), clock = el.querySelector(".clock"), status = el.querySelector(".ft-status");
   const toggle = el.querySelector('[data-act="toggle"]'), finishBtn = el.querySelector('[data-act="finish"]');
@@ -425,6 +451,17 @@ function setupForTime(blockEl, b) {
 
   const now = () => (t.startAt ? t.elapsed + (Date.now() - t.startAt) : t.elapsed);
   const doneCount = () => sets.filter((s) => s.classList.contains("is-done")).length;
+
+  // guarda o estado no aparelho: sobrevive a abrir outra tela, recarregar ou trocar de app
+  const save = () => {
+    try {
+      localStorage.setItem(storeKey, JSON.stringify({
+        elapsed: t.elapsed, startAt: t.startAt, ended: t.ended, warned: t.warned, at: Date.now(),
+        splits: sets.map((li) => (li.classList.contains("is-done") ? li.querySelector(".set-split").textContent || "-" : null))
+      }));
+    } catch {}
+  };
+  const clearSaved = () => { try { localStorage.removeItem(storeKey); } catch {} };
 
   const publish = () => {
     const e = Math.min(now(), cap), n = doneCount();
@@ -447,10 +484,10 @@ function setupForTime(blockEl, b) {
   };
 
   const stopClock = () => { if (t.startAt) { t.elapsed += Date.now() - t.startAt; t.startAt = null; } clearInterval(t.iv); t.iv = null; el.classList.remove("running"); keepAwake(false); };
+  const showEnded = () => { el.classList.add("done"); toggle.textContent = "Fim!"; toggle.disabled = true; finishBtn.disabled = true; };
   const end = () => {
-    stopClock(); t.ended = true; el.classList.add("done");
-    toggle.textContent = "Fim!"; toggle.disabled = true; finishBtn.disabled = true;
-    beep(990, 0.3, 3); draw(); publish();
+    stopClock(); t.ended = true; showEnded();
+    beep(990, 0.3, 3); draw(); publish(); save();
   };
 
   const tick = () => {
@@ -462,11 +499,11 @@ function setupForTime(blockEl, b) {
 
   toggle.addEventListener("click", () => {
     if (t.ended) return;
-    if (t.iv) { stopClock(); toggle.textContent = "Continuar"; draw(); return; }
+    if (t.iv) { stopClock(); toggle.textContent = "Continuar"; draw(); save(); return; }
     beep(880, 0.12, 1);
-    t.startAt = Date.now(); t.iv = setInterval(tick, 250);
-    el.classList.add("running"); toggle.textContent = "Pausar"; keepAwake(true);
+    t.startAt = Date.now(); run(); save();
   });
+  const run = () => { t.iv = setInterval(tick, 250); el.classList.add("running"); toggle.textContent = "Pausar"; keepAwake(true); };
   finishBtn.addEventListener("click", () => { if (now() > 0 && !t.ended) end(); });
 
   sets.forEach((li, i) => li.querySelector(".set-btn").addEventListener("click", () => {
@@ -478,15 +515,26 @@ function setupForTime(blockEl, b) {
       // última série com o relógio rodando = terminou
       if (doneCount() === sets.length && t.iv) return end();
     }
-    draw(); if (t.ended) publish();
+    draw(); if (t.ended) publish(); save();
   }));
 
   blockEl.querySelector('[data-act="ft-reset"]').addEventListener("click", () => {
     stopClock(); Object.assign(t, { elapsed: 0, startAt: null, ended: false, warned: false });
     el.classList.remove("done"); toggle.disabled = false; finishBtn.disabled = false; toggle.textContent = "Iniciar";
     sets.forEach((li) => { li.classList.remove("is-done"); li.querySelector(".set-split").textContent = ""; });
-    draw(); forTimeResult = null; document.dispatchEvent(new CustomEvent("fortime-result"));
+    draw(); clearSaved(); forTimeResult = null; document.dispatchEvent(new CustomEvent("fortime-result"));
   });
+
+  // restaura o que estava em andamento (descarta se for de mais de 6 h atrás)
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(storeKey)); } catch {}
+  if (saved && Date.now() - saved.at < 6 * 3600000) {
+    Object.assign(t, { elapsed: saved.elapsed || 0, startAt: saved.startAt || null, ended: !!saved.ended, warned: !!saved.warned });
+    (saved.splits || []).forEach((sp, i) => { if (sp !== null && sets[i]) { sets[i].classList.add("is-done"); sets[i].querySelector(".set-split").textContent = sp === "-" ? "" : sp; } });
+    if (t.ended) { showEnded(); publish(); }
+    else if (t.startAt) { run(); tick(); }
+    else if (t.elapsed > 0) toggle.textContent = "Continuar";
+  } else if (saved) clearSaved();
   draw();
 }
 
@@ -663,7 +711,7 @@ function setupLog(w) {
   });
   w.log.filter((f) => f.auto === "fortime").forEach((f) => {
     const input = root.querySelector(`[data-log="${f.id}"]`);
-    forTimeResult = null;
+    input.value = forTimeResult ? forTimeResult.text : "";
     document.addEventListener("fortime-result", () => { input.value = forTimeResult ? forTimeResult.text : ""; update(); });
   });
   update();
