@@ -1001,10 +1001,23 @@ document.addEventListener("click", (ev) => {
   if (btn) activeTimerEl = btn.closest(".timer");
 }, true);
 const hdr = document.getElementById("hdr-timer");
+// timer que a pílula mostra: o último iniciado; se ele já acabou, o próximo da página que ainda não acabou
+function pillTimer() {
+  if (!location.hash.startsWith("#/w/")) return null;
+  const all = [...app.querySelectorAll(".timer")];
+  if (!all.length) return null;
+  if (activeTimerEl && activeTimerEl.isConnected && !activeTimerEl.classList.contains("done")) return activeTimerEl;
+  if (activeTimerEl && activeTimerEl.isConnected) {
+    const next = all.slice(all.indexOf(activeTimerEl) + 1).find((t) => !t.classList.contains("done"));
+    return next || activeTimerEl;
+  }
+  return all.find((t) => !t.classList.contains("done")) || all[0];
+}
 hdr.addEventListener("click", () => {
-  if (!activeTimerEl || !activeTimerEl.isConnected) return;
-  const tg = activeTimerEl.querySelector('[data-act="toggle"]');
-  if (tg && !tg.disabled) tg.click();
+  const el = pillTimer();
+  if (!el) return;
+  const tg = el.querySelector('[data-act="toggle"]');
+  if (tg && !tg.disabled) { activeTimerEl = el; tg.click(); }
 });
 function hdrLabel(el) {
   const block = el.closest(".block");
@@ -1018,14 +1031,16 @@ function hdrLabel(el) {
   return (block.querySelector("h2") || {}).firstChild ? block.querySelector("h2").firstChild.textContent.trim() : "";
 }
 setInterval(() => {
-  const ok = activeTimerEl && activeTimerEl.isConnected && location.hash.startsWith("#/w/");
-  hdr.hidden = !ok;
-  if (!ok) return;
-  const running = activeTimerEl.classList.contains("running"), done = activeTimerEl.classList.contains("done");
-  hdr.querySelector(".hdr-clock").textContent = activeTimerEl.querySelector(".clock").textContent;
-  hdr.querySelector(".hdr-label").textContent = hdrLabel(activeTimerEl);
+  const el = pillTimer();
+  hdr.hidden = !el;
+  if (!el) return;
+  const running = el.classList.contains("running"), done = el.classList.contains("done");
+  const block = el.closest(".block"), title = block && block.querySelector("h2") ? block.querySelector("h2").firstChild.textContent.trim() : "";
+  const started = running || done || el.querySelector('[data-act="toggle"]').textContent !== "Iniciar";
+  hdr.querySelector(".hdr-clock").textContent = el.querySelector(".clock").textContent;
+  hdr.querySelector(".hdr-label").textContent = started ? (hdrLabel(el) || title) : `Iniciar: ${title}`;
   hdr.querySelector(".hdr-icon").textContent = done ? "✓" : running ? "❚❚" : "▶";
-  hdr.className = `hdr-timer${running ? " running" : ""}${done ? " done" : ""}${activeTimerEl.dataset.phase === "rest" ? " rest" : ""}`;
+  hdr.className = `hdr-timer${running ? " running" : ""}${done ? " done" : ""}${el.dataset.phase === "rest" ? " rest" : ""}`;
 }, 250);
 
 // ---------- roteador ----------
