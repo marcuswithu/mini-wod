@@ -186,9 +186,19 @@ function beep(freq = 880, dur = 0.18, times = 1) {
   try { navigator.vibrate && navigator.vibrate(times > 1 ? [200, 100, 200, 100, 400] : 150); } catch {}
 }
 
-function timerHtml(key, minutes, emomSize = 0) {
+const blockMinutes = (b) => (b.cycles ? b.cycles * b.items.length : b.minutes);
+let emomCycles = 0; // ciclos escolhidos no EMOM com seleção (lido pelo placar)
+
+function cycleSelectHtml(b) {
   return `
-    <div class="timer${emomSize ? " emom" : ""}" data-timer="${key}" data-total="${minutes * 60000}" data-emom="${emomSize}">
+    <div class="log-row iv-rounds"><span class="lbl">Ciclos</span>
+      <div class="seg cyc">${b.cycleOptions.map((n) => `<button data-cycles="${n}" class="${n === b.cycles ? "on" : ""}">${n} (${n * b.items.length} min)</button>`).join("")}</div>
+    </div>`;
+}
+
+function timerHtml(key, minutes, emomSize = 0, tap = false) {
+  return `
+    <div class="timer${emomSize ? " emom" : ""}" data-timer="${key}" data-total="${minutes * 60000}" data-emom="${emomSize}" data-tap="${tap ? 1 : ""}">
       <div class="clock-wrap">
         <div class="clock">${fmtClock(minutes * 60000)}</div>
         ${emomSize ? `<div class="emom-status">Minuto 1 de ${minutes} · Ciclo 1 de ${Math.ceil(minutes / emomSize)}</div>` : ""}
@@ -197,6 +207,7 @@ function timerHtml(key, minutes, emomSize = 0) {
         <button class="btn primary" data-act="toggle">Iniciar</button>
         <button class="btn ghost" data-act="reset">Zerar</button>
       </div>
+      ${tap ? `<button class="btn done-min" data-act="done-min" disabled>Terminei o minuto</button>` : ""}
     </div>`;
 }
 
@@ -207,7 +218,34 @@ function setupTimer(el) {
   const block = el.closest(".block");
   const status = el.querySelector(".emom-status");
   const totalMin = Math.round(total / 60000);
-  const t = timers[key] = { remaining: total, endAt: null, iv: null, warned: false, lastMin: 0, lastSec: null };
+  const t = timers[key] = { remaining: total, endAt: null, iv: null, warned: false, lastMin: 0, lastSec: null, taps: {} };
+  const tapBtn = el.querySelector('[data-act="done-min"]');
+  const bData = tapBtn ? (WORKOUTS.find((w) => key.startsWith(w.id)) || { blocks: [] }).blocks.find((x) => x.type === "emom") : null;
+
+  // "Terminei o minuto": anota quantos segundos sobraram em cada minuto
+  const publishEmom = (final) => {
+    if (!bData) return;
+    const doneMins = final ? totalMin : Math.floor((total - t.remaining) / 60000);
+    const used = Object.keys(t.taps).length > 0;
+    const no = [];
+    for (let m = 0; m < doneMins; m++) {
+      const it = bData.items[m % emomSize];
+      if (it.rest) continue;
+      if (t.taps[m] == null ? used : t.taps[m] <= 5) no.push(`${it.short || it.text} no ciclo ${Math.floor(m / emomSize) + 1}`);
+    }
+    emomResult = { semDescanso: used ? no.join(", ") : "", ciclos: final ? Math.ceil(totalMin / emomSize) : Math.floor(doneMins / emomSize) };
+    document.dispatchEvent(new CustomEvent("emom-result"));
+  };
+  if (tapBtn) tapBtn.addEventListener("click", () => {
+    if (!t.iv) return;
+    const elapsed = total - (t.endAt - Date.now());
+    const m = Math.floor(elapsed / 60000), left = Math.ceil((60000 - (elapsed % 60000)) / 1000);
+    if (bData.items[m % emomSize].rest || t.taps[m] != null) return;
+    t.taps[m] = left;
+    block.querySelectorAll(".items .item")[m % emomSize].classList.add("is-tapped");
+    tapBtn.textContent = `Descanso: ${left} s`; tapBtn.disabled = true;
+    publishEmom(false);
+  });
 
   // EMOM: destaca o exercício do minuto atual e apita na virada
   const emomUpdate = () => {
@@ -217,8 +255,13 @@ function setupTimer(el) {
     const cur = minIdx % emomSize;
     status.textContent = `Minuto ${minIdx + 1} de ${totalMin} · Ciclo ${Math.floor(minIdx / emomSize) + 1} de ${Math.ceil(totalMin / emomSize)} · ${secLeft}s`;
     block.querySelectorAll(".items .item").forEach((li, i) => li.classList.toggle("is-now", i === cur && t.remaining > 0));
+    if (tapBtn) {
+      const isRest = bData.items[cur].rest, tapped = t.taps[minIdx] != null;
+      if (!tapped) { tapBtn.textContent = isRest ? "Minuto de descanso" : "Terminei o minuto"; tapBtn.disabled = !t.iv || isRest; }
+      block.querySelectorAll(".items .item").forEach((li, i) => { if (i !== cur || !tapped) li.classList.remove("is-tapped"); });
+    }
     if (t.iv) {
-      if (minIdx !== t.lastMin) { t.lastMin = minIdx; beep(990, 0.35, 1); }
+      if (minIdx !== t.lastMin) { t.lastMin = minIdx; beep(990, 0.35, 1); publishEmom(false); }
       else if (secLeft <= 3 && secLeft !== t.lastSec && t.remaining > 1000) beep(660, 0.1, 1);
       t.lastSec = secLeft;
     }
@@ -230,7 +273,8 @@ function setupTimer(el) {
     else if (!t.warned && t.remaining <= 60000 && total > 60000) { t.warned = true; beep(660, 0.15, 1); }
     if (t.remaining <= 0) {
       stop(); t.remaining = 0; el.classList.add("done"); toggle.textContent = "Fim!"; toggle.disabled = true;
-      if (emomSize) { status.textContent = "Fim do EMOM!"; block.querySelectorAll(".item.is-now").forEach((li) => li.classList.remove("is-now")); }
+      if (emomSize) { status.textContent = "Fim do EMOM!"; block.querySelectorAll(".item.is-now, .item.is-tapped").forEach((li) => li.classList.remove("is-now", "is-tapped")); }
+      if (tapBtn) { tapBtn.disabled = true; tapBtn.textContent = "Fim!"; publishEmom(true); }
       beep(990, 0.3, 3);
     }
     clock.textContent = fmtClock(t.remaining);
@@ -244,7 +288,9 @@ function setupTimer(el) {
     el.classList.add("running"); toggle.textContent = "Pausar"; keepAwake(true);
   });
   el.querySelector('[data-act="reset"]').addEventListener("click", () => {
-    stop(); t.remaining = total; t.warned = false; t.lastMin = 0; t.lastSec = null; el.classList.remove("done");
+    stop(); t.remaining = total; t.warned = false; t.lastMin = 0; t.lastSec = null; t.taps = {}; el.classList.remove("done");
+    if (tapBtn) { tapBtn.disabled = true; tapBtn.textContent = "Terminei o minuto"; emomResult = null; document.dispatchEvent(new CustomEvent("emom-result")); }
+    block.querySelectorAll(".item.is-tapped").forEach((li) => li.classList.remove("is-tapped"));
     toggle.disabled = false; toggle.textContent = "Iniciar"; clock.textContent = fmtClock(total);
     if (emomSize) { emomUpdate(); block.querySelectorAll(".item.is-now").forEach((li) => li.classList.remove("is-now")); }
   });
@@ -305,10 +351,11 @@ function renderWorkout(id) {
     ${w.blocks.map((b, bi) => `
       <section class="block block-${b.type}">
         <div class="block-head">
-          <h2>${esc(b.title)} <small class="block-min">${b.type === "fortime" ? `limite ${b.minutes} min` : b.type === "interval" ? `${intervalMinutes(b, b.rounds)} min` : `${b.minutes} min`}</small></h2>
+          <h2>${esc(b.title)} <small class="block-min">${b.type === "fortime" ? `limite ${b.minutes} min` : b.type === "interval" ? `${intervalMinutes(b, b.rounds)} min` : `${blockMinutes(b)} min`}</small></h2>
         </div>
         ${b.instructions ? `<p class="muted">${esc(b.instructions)}</p>` : ""}
-        ${b.type === "fortime" ? forTimeHtml(b) : b.type === "interval" ? intervalHtml(b) : timerHtml(`${w.id}-${bi}`, b.minutes, b.type === "emom" ? b.items.length : 0)}
+        ${b.type === "emom" && b.cycleOptions ? cycleSelectHtml(b) : ""}
+        ${b.type === "fortime" ? forTimeHtml(b) : b.type === "interval" ? intervalHtml(b) : timerHtml(`${w.id}-${bi}`, blockMinutes(b), b.type === "emom" ? b.items.length : 0, b.tapToFinish)}
         <ul class="items">${b.items.map((it, i) => itemHtml(it, b.type === "warmup" || b.type === "cooldown", b.type === "emom" ? `Minuto ${i + 1}` : b.type === "interval" ? `Exercício ${i + 1}` : "")).join("")}</ul>
         ${b.type === "fortime" ? setsHtml(b) : ""}
         ${b.type === "amrap" && !w.log ? scoreHtml(perRound) : ""}
@@ -319,7 +366,22 @@ function renderWorkout(id) {
     ${converterHtml()}
   `;
 
+  emomResult = null;
   app.querySelectorAll(".timer:not(.ft):not(.iv)").forEach(setupTimer);
+  app.querySelectorAll(".block-emom").forEach((blockEl) => {
+    const bi = w.blocks.findIndex((x) => x.type === "emom"), b = w.blocks[bi];
+    blockEl.querySelectorAll("[data-cycles]").forEach((btn) => btn.addEventListener("click", () => {
+      const old = blockEl.querySelector(".timer");
+      if (timers[old.dataset.timer] && timers[old.dataset.timer].iv) return; // não troca com o relógio rodando
+      clearInterval((timers[old.dataset.timer] || {}).iv);
+      const n = +btn.dataset.cycles, mins = n * b.items.length;
+      blockEl.querySelectorAll("[data-cycles]").forEach((x) => x.classList.toggle("on", x === btn));
+      blockEl.querySelector(".block-min").textContent = `${mins} min`;
+      old.insertAdjacentHTML("afterend", timerHtml(`${w.id}-${bi}`, mins, b.items.length, b.tapToFinish));
+      old.remove(); setupTimer(blockEl.querySelector(".timer"));
+      emomResult = null; document.dispatchEvent(new CustomEvent("emom-result"));
+    }));
+  });
   app.querySelectorAll(".block-interval").forEach((el) => setupInterval(el, w.blocks.find((b) => b.type === "interval")));
   forTimeResult = null;
   app.querySelectorAll(".block-fortime").forEach((el) => setupForTime(el, w.blocks.find((b) => b.type === "fortime"), w.id));
@@ -438,6 +500,7 @@ function setsHtml(b) {
 }
 
 let forTimeResult = null; // { text } lido pelo "O que anotar"
+let emomResult = null;    // { semDescanso, ciclos } do EMOM com "Terminei o minuto"
 
 function setupForTime(blockEl, b, wId) {
   const storeKey = `miniwod.ft.${wId}`;
@@ -642,7 +705,7 @@ function logHtml(w) {
       ${w.log.map((f) => {
         if (f.type === "stepper") return `
           <div class="log-row"><span class="lbl">${esc(f.label)}</span>
-            <div class="ctrl" data-log="${f.id}" data-val="${f.start || 0}"><button data-d="-1">−</button><output>${f.start || 0}</output><button data-d="1" class="plus">+</button></div>
+            <div class="ctrl" data-log="${f.id}" data-val="${f.start || 0}"${f.max ? ` data-max="${f.max}"` : ""}><button data-d="-1">−</button><output>${f.start || 0}</output><button data-d="1" class="plus">+</button></div>
           </div>`;
         if (f.type === "yesno") return `
           <div class="log-row"><span class="lbl">${esc(f.label)}</span>
@@ -690,7 +753,8 @@ function setupLog(w) {
   };
   const summary = () => [w.title, ...w.log.map((f) => {
     const v = f.type === "interval-grid" ? "" : get(f.id);
-    if (f.type === "stepper") return `${f.label.toLowerCase()}: ${v}`;
+    if (f.type === "stepper") return `${f.prefix || f.label.toLowerCase()}: ${v}`;
+    if (f.prefix) return `${f.prefix}: ${v || "-"}`;
     if (f.type === "yesno") return `${f.label.toLowerCase()} ${v || "-"}`;
     if (f.type === "rpe") return `esforço ${v || "-"}/10`;
     if (f.type === "interval-grid") return gridSummary();
@@ -699,7 +763,7 @@ function setupLog(w) {
   const update = () => { prev.textContent = summary(); };
 
   root.querySelectorAll(".ctrl[data-log]").forEach((c) => c.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
-    c.dataset.val = Math.max(0, +c.dataset.val + +b.dataset.d); c.querySelector("output").textContent = c.dataset.val; update();
+    c.dataset.val = Math.min(c.dataset.max ? +c.dataset.max : Infinity, Math.max(0, +c.dataset.val + +b.dataset.d)); c.querySelector("output").textContent = c.dataset.val; update();
   })));
   root.querySelectorAll(".seg[data-log]").forEach((sg) => sg.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
     sg.dataset.val = b.dataset.v; sg.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); update();
@@ -709,6 +773,16 @@ function setupLog(w) {
     drawGrid(gw);
     document.addEventListener("interval-rounds", () => { if (gw.isConnected) { drawGrid(gw); update(); } });
   });
+  // EMOM com "Terminei o minuto": preenche minutos sem descanso e ciclos completos
+  if (w.log.some((f) => f.auto === "emom" || f.auto === "emom-cycles")) {
+    document.addEventListener("emom-result", () => {
+      if (!root.isConnected) return;
+      const fe = w.log.find((f) => f.auto === "emom"), fc = w.log.find((f) => f.auto === "emom-cycles");
+      if (fe) root.querySelector(`[data-log="${fe.id}"]`).value = emomResult ? emomResult.semDescanso : "";
+      if (fc && emomResult) { const c = root.querySelector(`[data-log="${fc.id}"]`); c.dataset.val = emomResult.ciclos; c.querySelector("output").textContent = emomResult.ciclos; }
+      update();
+    });
+  }
   w.log.filter((f) => f.auto === "fortime").forEach((f) => {
     const input = root.querySelector(`[data-log="${f.id}"]`);
     input.value = forTimeResult ? forTimeResult.text : "";
@@ -735,6 +809,7 @@ function setupLog(w) {
       if (f.type === "interval-grid") return gridSummary();
       const x = get(f.id);
       if (f.type === "yesno") return `${f.label.toLowerCase()} ${x || "-"}`;
+      if (f.prefix) return `${f.prefix}: ${x || "-"}`;
       return f.type === "stepper" ? `${f.label.toLowerCase()}: ${x}` : (x || "-");
     }).join(" | ");
   };

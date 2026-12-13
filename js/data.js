@@ -371,5 +371,76 @@ const WORKOUTS = [
       { id: "esforco",   label: "Esforço sentido", type: "rpe" },
       { id: "incomodos", label: "Incômodos", type: "text", placeholder: "ex: lombar, ombro, nada" }
     ]
+  },
+  {
+    id: "wod-05",
+    number: 5,
+    title: "WOD 5",
+    date: "2026-12-13",
+    format: "Death by EMOM",
+    mode: "Peso do corpo",
+    effort: 7,
+    totalTime: "uns 25 min",
+    equipment: ["Colchonete", "Rolinho"],
+    watch: "Treino Funcional de Força, com um segmento no fim do aquecimento e outro ao fim de cada ciclo.",
+    notes: [
+      "Sem kettlebell: é o WOD para dar descanso à lombar. A cada minuto, no relógio, faça as 10 repetições do minuto e descanse o que sobrar. Quando o relógio virar, começa o próximo exercício. O 5º minuto é descanso inteiro.",
+      "O ideal é sobrarem de 15 a 20 s em cada minuto. Se em algum minuto não sobrar descanso, baixe aquele exercício para 8 repetições nos ciclos seguintes.",
+      "Flexão inclinada na beirada da cama ou num móvel firme. Burpee em dois tempos (um pé de cada vez), com a flexão no fundo opcional.",
+      "Esforço alvo: 7 de 10. Treino à noite e perto da hora de dormir: não passe disso.",
+      "Progressão: quando completar os 3 ciclos com descanso sobrando em todos os minutos, passe para 4 ciclos (20 min). Depois disso, suba para 12 repetições por minuto."
+    ],
+    avoid: ["Sem restrição de dia. É o mais leve para a lombar."],
+    blocks: [
+      {
+        type: "warmup",
+        title: "Aquecimento",
+        minutes: 5,
+        items: [
+          { move: "rotacao-quadril",      reps: "10 pra cada lado" },
+          { move: "circulo-braco",        reps: "10 + 10", detail: "pra frente e pra trás" },
+          { move: "agachamento-sem-peso", reps: "10" },
+          { move: "good-morning",         reps: "10", detail: "mãos atrás da cabeça" },
+          { move: "burpee",               reps: "5", detail: "lentos, em dois tempos" },
+          { move: "afundo-reverso",       reps: "10", detail: "5 por perna" },
+          { move: "flexao-inclinada",     reps: "5", detail: "lentas" }
+        ]
+      },
+      {
+        type: "emom",
+        title: "WOD: EMOM",
+        cycles: 3,            // ciclos padrão
+        cycleOptions: [3, 4], // 4 = progressão
+        tapToFinish: true,    // botão "Terminei o minuto"
+        instructions: "O cronômetro conta os minutos. A cada minuto, faça o bloco e toque em \"Terminei o minuto\" ao acabar. Descanse até virar o minuto.",
+        items: [
+          { move: "burpee",               reps: "10", detail: "dois tempos permitido", short: "burpee" },
+          { move: "agachamento-sem-peso", reps: "10", detail: "quadril abaixo do joelho", short: "agachamento" },
+          { move: "flexao-inclinada",     reps: "10", detail: "corpo reto como tábua", short: "flexão" },
+          { move: "afundo-reverso",       reps: "10", detail: "5 por perna", short: "afundo" },
+          { text: "Descanso", reps: "1 min", rest: true }
+        ]
+      },
+      {
+        type: "cooldown",
+        title: "Volta à calma",
+        minutes: 5,
+        items: [
+          { text: "Caminhar",                     reps: "1 min",          detail: "respirando pelo nariz" },
+          { text: "Rolinho na panturrilha",       reps: "30 s cada lado" },
+          { text: "Rolinho no posterior de coxa", reps: "30 s cada lado" },
+          { text: "Rolinho no glúteo",            reps: "30 s cada lado", detail: "sentado no rolo, tornozelo sobre o joelho oposto" },
+          { text: "Alongamento de peitoral",      reps: "30 s cada lado", detail: "no batente da porta" },
+          { text: "Posição de criança",           reps: "30 s" }
+        ]
+      }
+    ],
+    log: [
+      { id: "ciclos",       label: "Ciclos completos", prefix: "ciclos", type: "stepper", start: 3, max: 4, auto: "emom-cycles" },
+      { id: "semdescanso",  label: "Minuto sem descanso", prefix: "sem descanso", type: "text", auto: "emom", placeholder: "ex: burpee no ciclo 3" },
+      { id: "ajustes",      label: "Ajustes de reps", prefix: "ajustes", type: "text", placeholder: "ex: flexão 8 no ciclo 3" },
+      { id: "esforco",      label: "Esforço sentido", type: "rpe" },
+      { id: "incomodos",    label: "Incômodos", type: "text", placeholder: "ex: lombar, ombro, nada" }
+    ]
   }
 ];
