@@ -12,7 +12,12 @@
 </head>
 <body>
   <header class="top">
-    <a href="#/" class="brand">mini<span>WOD</span></a>
+    <div class="top-inner">
+      <a href="#/" class="brand">mini<span>WOD</span></a>
+      <button id="hdr-timer" class="hdr-timer" hidden aria-label="Pausar ou continuar o cronômetro">
+        <span class="hdr-icon"></span><span class="hdr-clock">00:00</span><span class="hdr-label"></span>
+      </button>
+    </div>
   </header>
 
   <main id="app"></main>

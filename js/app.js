@@ -84,12 +84,6 @@ function renderHome() {
   const workouts = [...WORKOUTS].sort((a, b) => b.number - a.number);
   const hist = loadHistory();
   app.innerHTML = `
-    <section class="search-wrap">
-      <label for="q" class="eyebrow">Buscar movimento</label>
-      <input id="q" type="search" placeholder="ex: swing, flexão, squat..." autocomplete="off" value="${esc(lastQuery)}">
-      <div id="results"></div>
-    </section>
-
     <section>
       <h2 class="section-title">Treinos</h2>
       <div class="wod-list">
@@ -105,6 +99,12 @@ function renderHome() {
       </div>
     </section>
 
+    <a class="gif-card" href="#/gifteca">
+      <div class="gif-card-icon">GIF</div>
+      <div class="wod-info"><strong>GIFteca de movimentos</strong><span>${Object.keys(MOVEMENTS).length} movimentos · buscar pelo nome</span></div>
+      <span class="chev">›</span>
+    </a>
+
     ${converterHtml()}
 
     <section>
@@ -113,6 +113,20 @@ function renderHome() {
     </section>
   `;
 
+  setupConverter(app);
+  fillHistory();
+}
+
+// ---------- GIFteca ----------
+function renderGifteca() {
+  app.innerHTML = `
+    <a href="#/" class="back">‹ Início</a>
+    <section class="search-wrap">
+      <h1 class="page-title">GIFteca</h1>
+      <label for="q" class="eyebrow">Buscar movimento</label>
+      <input id="q" type="search" placeholder="ex: swing, flexão, squat..." autocomplete="off" value="${esc(lastQuery)}">
+      <div id="results"></div>
+    </section>`;
   const input = document.getElementById("q");
   const results = document.getElementById("results");
   const draw = () => {
@@ -134,8 +148,6 @@ function renderHome() {
   };
   input.addEventListener("input", draw);
   draw();
-  setupConverter(app);
-  fillHistory();
 }
 
 // ---------- página de movimento ----------
@@ -144,7 +156,7 @@ function renderMovement(id) {
   if (!m) return renderNotFound();
   const uses = workoutsUsing(id);
   app.innerHTML = `
-    <a href="#/" class="back">‹ Buscar outro movimento</a>
+    <a href="#/gifteca" class="back">‹ GIFteca</a>
     <article class="move-page">
       <span class="eyebrow">${esc(m.category || "Movimento")}</span>
       <h1>${esc(m.name)}</h1>
@@ -172,14 +184,59 @@ async function keepAwake(on) {
 }
 
 let audioCtx = null;
+// Som: no iPhone/iPad o som de sites segue o modo silencioso, a menos que a página
+// peça a sessão de áudio "playback" (que toca no silencioso, mas pausa a música de outros apps).
+const SOUND_KEY = "miniwod.sound.v1";
+const soundMode = () => { try { return localStorage.getItem(SOUND_KEY) || "sempre"; } catch { return "sempre"; } };
+function applySoundMode() {
+  try { if (navigator.audioSession) navigator.audioSession.type = soundMode() === "sempre" ? "playback" : "auto"; } catch {}
+}
+function unlockAudio() {
+  try {
+    applySoundMode();
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state !== "running") audioCtx.resume();
+    const src = audioCtx.createBufferSource(); src.buffer = audioCtx.createBuffer(1, 1, 22050);
+    src.connect(audioCtx.destination); src.start(0);
+  } catch {}
+}
+["pointerdown", "touchend", "click"].forEach((ev) => document.addEventListener(ev, unlockAudio, { capture: true }));
+document.addEventListener("visibilitychange", () => { if (!document.hidden && audioCtx && audioCtx.state !== "running") audioCtx.resume().catch(() => {}); });
+
+function soundHtml() {
+  const m = soundMode();
+  return `
+    <div class="sound-row">
+      <span class="lbl">Som do timer</span>
+      <div class="seg" id="sound-seg">
+        <button data-sound="sempre" class="${m === "sempre" ? "on" : ""}">Tocar no silencioso</button>
+        <button data-sound="silencioso" class="${m !== "sempre" ? "on" : ""}">Seguir o silencioso</button>
+      </div>
+      <button class="btn ghost test-sound" id="test-sound">Testar som</button>
+      <p class="muted small sound-hint">${m === "sempre" ? "Toca mesmo com o aparelho no silencioso. Se houver música tocando em outro app, ela pausa." : "Respeita o modo silencioso e deixa a música de outros apps tocando junto. No silencioso, não apita."}</p>
+    </div>`;
+}
+function setupSound() {
+  const seg = document.getElementById("sound-seg");
+  if (!seg) return;
+  seg.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+    try { localStorage.setItem(SOUND_KEY, b.dataset.sound); } catch {}
+    applySoundMode();
+    const box = seg.closest(".sound-row"); box.outerHTML = soundHtml(); setupSound();
+  }));
+  document.getElementById("test-sound").addEventListener("click", () => { unlockAudio(); beep(990, 0.35, 2); });
+}
+
 function beep(freq = 880, dur = 0.18, times = 1) {
   try {
+    applySoundMode();
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state !== "running") audioCtx.resume();
     for (let i = 0; i < times; i++) {
       const o = audioCtx.createOscillator(), g = audioCtx.createGain();
       o.frequency.value = freq; o.connect(g); g.connect(audioCtx.destination);
       const t = audioCtx.currentTime + i * (dur + 0.12);
-      g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      g.gain.setValueAtTime(0.6, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
       o.start(t); o.stop(t + dur);
     }
   } catch { /* sem áudio */ }
@@ -345,6 +402,7 @@ function renderWorkout(id) {
         ${w.watch ? `<div><dt>Watch</dt><dd>${esc(w.watch)}</dd></div>` : ""}
       </dl>` : ""}
       ${w.notes && w.notes.length ? `<div class="notes">${w.notes.map((n) => `<p>${esc(n)}</p>`).join("")}</div>` : ""}
+      ${soundHtml()}
       ${w.avoid && w.avoid.length ? `<div class="avoid"><strong>Quando não fazer</strong>${w.avoid.map((n) => `<p>${esc(n)}</p>`).join("")}</div>` : ""}
     </header>
 
@@ -386,6 +444,7 @@ function renderWorkout(id) {
   forTimeResult = null;
   app.querySelectorAll(".block-fortime").forEach((el) => setupForTime(el, w.blocks.find((b) => b.type === "fortime"), w.id));
   setupMoveOverlay();
+  setupSound();
   setupConverter(app);
   app.querySelectorAll(".item.checkable").forEach((li) => {
     li.querySelector(".check").addEventListener("click", () => li.classList.toggle("is-done"));
@@ -935,10 +994,45 @@ function renderNotFound() {
   app.innerHTML = `<a href="#/" class="back">‹ Início</a><p>Não encontrei isso por aqui.</p>`;
 }
 
+// ---------- cronômetro fixo na barra do topo ----------
+let activeTimerEl = null;
+document.addEventListener("click", (ev) => {
+  const btn = ev.target.closest('.timer [data-act="toggle"]');
+  if (btn) activeTimerEl = btn.closest(".timer");
+}, true);
+const hdr = document.getElementById("hdr-timer");
+hdr.addEventListener("click", () => {
+  if (!activeTimerEl || !activeTimerEl.isConnected) return;
+  const tg = activeTimerEl.querySelector('[data-act="toggle"]');
+  if (tg && !tg.disabled) tg.click();
+});
+function hdrLabel(el) {
+  const block = el.closest(".block");
+  if (el.classList.contains("iv")) return el.querySelector(".phase").textContent.replace(/^(Trabalho|Troca): (próximo )?/, (m, a) => (a === "Troca" ? "Troca › " : ""));
+  if (el.classList.contains("ft")) return `${block.querySelectorAll(".set.is-done").length}/${block.querySelectorAll(".set").length} séries`;
+  const now = block.querySelector(".items .item.is-now .item-name");
+  if (el.classList.contains("emom")) {
+    const st = (el.querySelector(".emom-status").textContent.match(/Minuto (\d+)/) || [])[1];
+    return `${st ? `Min ${st} · ` : ""}${now ? now.textContent : (el.classList.contains("done") ? "Fim" : "")}`;
+  }
+  return (block.querySelector("h2") || {}).firstChild ? block.querySelector("h2").firstChild.textContent.trim() : "";
+}
+setInterval(() => {
+  const ok = activeTimerEl && activeTimerEl.isConnected && location.hash.startsWith("#/w/");
+  hdr.hidden = !ok;
+  if (!ok) return;
+  const running = activeTimerEl.classList.contains("running"), done = activeTimerEl.classList.contains("done");
+  hdr.querySelector(".hdr-clock").textContent = activeTimerEl.querySelector(".clock").textContent;
+  hdr.querySelector(".hdr-label").textContent = hdrLabel(activeTimerEl);
+  hdr.querySelector(".hdr-icon").textContent = done ? "✓" : running ? "❚❚" : "▶";
+  hdr.className = `hdr-timer${running ? " running" : ""}${done ? " done" : ""}${activeTimerEl.dataset.phase === "rest" ? " rest" : ""}`;
+}, 250);
+
 // ---------- roteador ----------
 function route() {
   const [, kind, id] = (location.hash || "#/").replace(/^#/, "").split("/");
   if (kind === "m") renderMovement(decodeURIComponent(id));
+  else if (kind === "gifteca") renderGifteca();
   else if (kind === "w") renderWorkout(decodeURIComponent(id));
   else renderHome();
   window.scrollTo(0, 0);
