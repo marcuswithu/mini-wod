@@ -32,7 +32,10 @@ gifs/           um GIF por movimento, nome = id do movimento
   name: "Burpee",
   gif: "gifs/burpee.gif",
   category: "Cardio",
-  aliases: ["burpees", "sapo"]
+  aliases: ["burpees", "sapo"],
+  description: "O que é, em linguagem simples.",
+  works: "Músculos que trabalha.",
+  tips: "Como fazer (técnica)."
 },
 ```
 

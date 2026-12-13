@@ -25,7 +25,7 @@ function searchMovements(q) {
   const words = nq.split(/\s+/);
   return all
     .map((m) => {
-      const hay = norm([m.name, m.category, ...(m.aliases || [])].join(" | "));
+      const hay = norm([m.name, m.category, m.works, m.description, ...(m.aliases || [])].join(" | "));
       if (!words.every((w) => hay.includes(w))) return null;
       const score = norm(m.name).startsWith(nq) ? 0 : norm(m.name).includes(nq) ? 1 : 2;
       return { ...m, score };
@@ -117,6 +117,15 @@ function renderHome() {
   fillHistory();
 }
 
+// explicação do movimento (GIFteca, página do movimento e janela por cima do treino)
+const firstSentence = (t) => (t || "").split(/(?<=\.)\s/)[0];
+function moveInfoHtml(m) {
+  return `
+    ${m.description ? `<div class="info-sec"><h3>O que é</h3><p>${esc(m.description)}</p></div>` : ""}
+    ${m.works ? `<div class="info-sec"><h3>O que trabalha</h3><p>${esc(m.works)}</p></div>` : ""}
+    ${m.tips ? `<div class="info-sec"><h3>Como fazer</h3><p>${esc(m.tips)}</p></div>` : ""}`;
+}
+
 // ---------- GIFteca ----------
 function renderGifteca() {
   app.innerHTML = `
@@ -140,11 +149,12 @@ function renderGifteca() {
         <a class="single-hit" href="#/m/${m.id}">
           <img src="${m.gif}" alt="${esc(m.name)}">
           <div><strong>${esc(m.name)}</strong><span>${esc(m.category || "")}</span></div>
-        </a>`;
+        </a>
+        <div class="info-box">${moveInfoHtml(m)}<a class="btn ghost info-more" href="#/m/${m.id}">Ver página do movimento</a></div>`;
       return;
     }
     results.innerHTML = `<ul class="move-list">${list.map((m) => `
-      <li><a href="#/m/${m.id}"><strong>${esc(m.name)}</strong><span>${esc(m.category || "")}</span><span class="chev">›</span></a></li>`).join("")}</ul>`;
+      <li><a href="#/m/${m.id}" class="move-row"><div><strong>${esc(m.name)}</strong> <span class="cat">${esc(m.category || "")}</span><p class="move-desc">${esc(firstSentence(m.description))}</p></div><span class="chev">›</span></a></li>`).join("")}</ul>`;
   };
   input.addEventListener("input", draw);
   draw();
@@ -161,7 +171,7 @@ function renderMovement(id) {
       <span class="eyebrow">${esc(m.category || "Movimento")}</span>
       <h1>${esc(m.name)}</h1>
       <div class="gif-frame big"><img src="${m.gif}" alt="${esc(m.name)}"></div>
-      ${m.tips ? `<p class="tips">${esc(m.tips)}</p>` : ""}
+      <div class="info-box">${moveInfoHtml(m)}</div>
       ${m.aliases && m.aliases.length ? `<p class="aliases">Também chamado de: ${m.aliases.map(esc).join(", ")}</p>` : ""}
       ${uses.length ? `
         <h2 class="section-title">Aparece em</h2>
@@ -517,7 +527,7 @@ function setupMoveOverlay() {
       <div class="overlay-card" role="dialog" aria-label="${esc(m.name)}">
         <div class="overlay-head"><strong>${esc(m.name)}</strong><button class="overlay-x" aria-label="Fechar">✕</button></div>
         <div class="gif-frame big"><img src="${m.gif}" alt="${esc(m.name)}"></div>
-        ${m.tips ? `<p class="tips">${esc(m.tips)}</p>` : ""}
+        <div class="info-box">${moveInfoHtml(m)}</div>
         <button class="btn ghost overlay-close">Voltar ao treino</button>
       </div>`;
     const close = () => ov.remove();

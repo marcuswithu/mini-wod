@@ -33,24 +33,35 @@ const EQUIPMENT = [
 
 const MOVEMENTS = {
   "rotacao-quadril": {
+    description: "De pé, mãos na cintura, você desenha círculos grandes com o quadril, como se estivesse girando um bambolê. É aquecimento: solta a articulação do quadril e a lombar antes do treino.",
+    works: "Quadril, lombar e abdômen (mobilidade)",
+    tips: "Pés na largura dos ombros, joelhos levemente soltos. Faça o círculo devagar e o maior que conseguir, sem mexer muito os ombros.",
     name: "Rotação de quadril",
     gif: "gifs/rotacao-quadril.gif",
     category: "Mobilidade",
     aliases: ["hip circles", "hip rotation", "circulo de quadril", "quadril"]
   },
   "circulo-braco": {
+    description: "Braços abertos para os lados, na altura dos ombros, fazendo círculos. Começa pequeno e vai aumentando. É aquecimento para os ombros.",
+    works: "Ombros e parte de cima das costas (mobilidade)",
+    tips: "Braços esticados, sem subir os ombros em direção às orelhas. Faça metade das voltas para frente e metade para trás.",
     name: "Círculo de braço",
     gif: "gifs/circulo-braco.gif",
     category: "Mobilidade",
     aliases: ["arm circles", "rotacao de braco", "ombro"]
   },
   "agachamento-sem-peso": {
+    description: "O agachamento básico, só com o peso do corpo: você desce como se fosse sentar numa cadeira e sobe de novo. Em inglês se chama air squat.",
+    works: "Coxas (quadríceps), glúteos e posterior de coxa",
+    tips: "Pés na largura dos ombros, peso nos calcanhares, peito aberto. Desça até o quadril ficar abaixo do joelho e suba empurrando o chão. Os joelhos acompanham a direção dos pés.",
     name: "Agachamento sem peso",
     gif: "gifs/agachamento-sem-peso.gif",
     category: "Pernas",
     aliases: ["air squat", "squat", "agachamento livre", "agachamento"]
   },
   "good-morning": {
+    description: "Inclinação do tronco para frente com as costas retas, levando o quadril para trás, e depois voltar a ficar de pé. O nome vem do gesto de quem faz uma reverência de “bom dia”. Ensina o movimento de dobrar no quadril, que é a base do swing.",
+    works: "Posterior de coxa, glúteos e lombar",
     name: "Good morning",
     gif: "gifs/good-morning.gif",
     tips: "Mãos atrás da cabeça, joelhos levemente flexionados, leve o quadril para trás com as costas retas.",
@@ -58,6 +69,8 @@ const MOVEMENTS = {
     aliases: ["bom dia", "flexao de quadril", "hip hinge"]
   },
   "swing": {
+    description: "Você balança o kettlebell entre as pernas e projeta para frente até a altura do peito, usando a força do quadril, como um pêndulo. É o movimento mais importante do kettlebell.",
+    works: "Glúteos, posterior de coxa, lombar e abdômen; também cansa bastante (cardio)",
     name: "Kettlebell swing",
     gif: "gifs/swing.gif",
     tips: "Movimento de quadril, não de agachamento. O kettlebell passa entre e atrás das pernas no fundo e sobe até a altura do peito (nunca acima da cabeça). O braço só guia. Contraia glúteo e abdômen no topo. Se a lombar arredondar, pare.",
@@ -65,6 +78,8 @@ const MOVEMENTS = {
     aliases: ["swing", "kb swing", "kettlebell", "balanco"]
   },
   "goblet-squat": {
+    description: "Agachamento segurando o kettlebell junto ao peito, com as duas mãos, como quem segura uma taça (goblet, em inglês). O peso na frente ajuda a manter o tronco em pé.",
+    works: "Coxas (quadríceps), glúteos e abdômen",
     name: "Goblet squat",
     gif: "gifs/goblet-squat.gif",
     tips: "Kettlebell colado no peito, tronco ereto, calcanhar no chão, quadril abaixo do joelho.",
@@ -72,6 +87,8 @@ const MOVEMENTS = {
     aliases: ["agachamento goblet", "agachamento com kettlebell", "squat", "agachamento"]
   },
   "flexao-inclinada": {
+    description: "Flexão de braço com as mãos apoiadas num lugar mais alto (beirada da cama, sofá firme, caixote). Fica mais leve que a flexão no chão: quanto mais alto o apoio, mais fácil.",
+    works: "Peito, ombros e tríceps (parte de trás do braço), com o abdômen segurando o corpo reto",
     name: "Flexão inclinada",
     gif: "gifs/flexao-inclinada.gif",
     tips: "Corpo reto como tábua, sem o quadril cair. Peito até a borda do apoio (beirada da cama ou móvel firme).",
@@ -79,6 +96,8 @@ const MOVEMENTS = {
     aliases: ["incline push-up", "incline push up", "push-up", "flexao", "flexao no caixote"]
   },
   "mountain-climber": {
+    description: "Em posição de flexão (braços esticados), você traz um joelho de cada vez em direção ao peito, alternando rápido, como se estivesse escalando uma montanha deitado. Em português, escalador.",
+    works: "Abdômen, ombros e quadril; também é cardio",
     name: "Mountain climber",
     gif: "gifs/mountain-climber.gif",
     tips: "Quadril na altura dos ombros (não em V invertido), joelho perto do peito.",
@@ -86,6 +105,8 @@ const MOVEMENTS = {
     aliases: ["escalador", "alpinista", "mountain climbers"]
   },
   "burpee": {
+    description: "Movimento de corpo inteiro: agacha, põe as mãos no chão, joga os pés para trás até ficar em posição de prancha (com flexão opcional), traz os pés de volta e se levanta com um pulinho. Em “dois tempos” você leva e traz um pé de cada vez, sem pular.",
+    works: "Corpo inteiro: pernas, peito, ombros e abdômen; é o mais puxado no cardio",
     name: "Burpee",
     gif: "gifs/burpee.gif",
     tips: "Em dois tempos (um pé de cada vez) quando necessário. O quadril não afunda na prancha. Flexão no fundo é opcional.",
@@ -93,6 +114,8 @@ const MOVEMENTS = {
     aliases: ["burpees", "sapo"]
   },
   "remada-unilateral": {
+    description: "Com uma mão apoiada num móvel e o tronco inclinado, você puxa o kettlebell do chão em direção ao quadril com a outra mão, como quem dá partida num cortador de grama. Unilateral quer dizer um lado de cada vez.",
+    works: "Costas (dorsal), parte de trás do ombro e bíceps",
     name: "Remada unilateral",
     gif: "gifs/remada-unilateral.gif",
     tips: "Cotovelo colado ao corpo, puxe em direção ao quadril, costas retas e tronco sem girar. A outra mão fica apoiada num móvel firme.",
@@ -100,12 +123,17 @@ const MOVEMENTS = {
     aliases: ["remada", "one arm row", "kettlebell row", "kb row", "row", "serrote"]
   },
   "prancha": {
+    description: "Você fica parado, apoiado nos antebraços e nas pontas dos pés, com o corpo reto como uma tábua, pelo tempo combinado. É um exercício isométrico, ou seja, sem movimento.",
+    works: "Abdômen e lombar (core), ombros e glúteos",
+    tips: "Cotovelos embaixo dos ombros, corpo em linha reta da cabeça aos calcanhares. Não deixe o quadril cair nem empinar. Respire normalmente.",
     name: "Prancha",
     gif: "gifs/prancha.gif",
     category: "Core",
     aliases: ["plank", "prancha isometrica", "prancha abdominal"]
   },
   "afundo-reverso": {
+    description: "De pé, você dá um passo grande para trás e desce até o joelho de trás quase encostar no chão, depois volta à posição inicial. Alternado quer dizer uma perna de cada vez. Em inglês, reverse lunge.",
+    works: "Coxas (quadríceps), glúteos e equilíbrio",
     name: "Afundo reverso alternado",
     gif: "gifs/afundo-reverso.gif",
     category: "Pernas",

@@ -256,3 +256,16 @@ section { margin-bottom: 28px; }
 .sound-row .seg button { padding: 8px 10px; font-size: 13px; }
 .test-sound { padding: 8px 12px; font-size: 13px; }
 .sound-hint { grid-column: 1 / -1; margin: 0; }
+
+/* ---------- descrição dos movimentos ---------- */
+.info-box { background: var(--card); border-radius: 14px; padding: 4px 16px; margin: 0 0 16px; }
+.info-sec { padding: 10px 0; }
+.info-sec + .info-sec { border-top: 1px solid var(--line); }
+.info-sec h3 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
+.info-sec p { margin: 0; font-size: 15px; line-height: 1.5; }
+.info-more { display: block; text-align: center; margin: 4px 0 12px; }
+.overlay-card .info-box { background: var(--card-2); }
+.move-row { align-items: flex-start !important; }
+.move-row .cat { color: var(--muted); font-size: 13px; }
+.move-desc { margin: 4px 0 0; color: var(--muted); font-size: 14px; line-height: 1.4; }
+#results .single-hit { margin-bottom: 12px; }
