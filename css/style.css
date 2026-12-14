@@ -269,3 +269,7 @@ section { margin-bottom: 28px; }
 .move-row .cat { color: var(--muted); font-size: 13px; }
 .move-desc { margin: 4px 0 0; color: var(--muted); font-size: 14px; line-height: 1.4; }
 #results .single-hit { margin-bottom: 12px; }
+.set.rest .set-btn { background: transparent; border-style: dashed; }
+.set.rest .set-part { color: #38bdf8; }
+.set.rest .set-text { color: var(--muted); font-weight: 500; }
+.set.rest.is-done .set-btn { border-color: #38bdf8; background: rgba(56,189,248,.08); }

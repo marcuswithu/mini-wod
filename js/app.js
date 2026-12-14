@@ -451,7 +451,7 @@ function renderWorkout(id) {
     }));
   });
   app.querySelectorAll(".block-interval").forEach((el) => setupInterval(el, w.blocks.find((b) => b.type === "interval")));
-  forTimeResult = null;
+  forTimeResult = null; forTimeRounds = null;
   app.querySelectorAll(".block-fortime").forEach((el) => setupForTime(el, w.blocks.find((b) => b.type === "fortime"), w.id));
   setupMoveOverlay();
   setupSound();
@@ -557,7 +557,7 @@ function setsHtml(b) {
   return `
     <ol class="sets">
       ${b.parts.map((p, pi) => p.sets.map((st, si) => `
-        <li class="set" data-label="${esc(p.title)} · ${esc(st.text)}">
+        <li class="set${st.rest ? " rest" : ""}" data-part="${pi}" data-label="${esc(p.title)} · ${esc(st.text)}">
           <button class="set-btn">
             <span class="set-part">${esc(p.title)}</span>
             <span class="set-text">${esc(st.text)}</span>
@@ -569,6 +569,7 @@ function setsHtml(b) {
 }
 
 let forTimeResult = null; // { text } lido pelo "O que anotar"
+let forTimeRounds = null; // voltas completas no For Time
 let emomResult = null;    // { semDescanso, ciclos } do EMOM com "Terminei o minuto"
 
 function setupForTime(blockEl, b, wId) {
@@ -577,7 +578,15 @@ function setupForTime(blockEl, b, wId) {
   const el = blockEl.querySelector(".timer.ft"), clock = el.querySelector(".clock"), status = el.querySelector(".ft-status");
   const toggle = el.querySelector('[data-act="toggle"]'), finishBtn = el.querySelector('[data-act="finish"]');
   const bar = blockEl.querySelector(".ft-bar span");
-  const sets = [...blockEl.querySelectorAll(".set")];
+  const sets = [...blockEl.querySelectorAll(".set:not(.rest)")];
+  // linhas de descanso: só marcam/desmarcam, não contam nas séries
+  blockEl.querySelectorAll(".set.rest .set-btn").forEach((btn) => btn.addEventListener("click", () => {
+    const li = btn.closest(".set"); li.classList.toggle("is-done");
+    li.querySelector(".set-split").textContent = li.classList.contains("is-done") && now() > 0 ? `aos ${fmtClock(Math.min(now(), cap))}` : "";
+  }));
+  // voltas completas = blocos com todas as séries marcadas
+  const roundsDone = () => b.parts.filter((p, pi) => sets.filter((li) => li.dataset.part == pi).every((li) => li.classList.contains("is-done"))).length;
+  const publishRounds = () => { forTimeRounds = roundsDone(); document.dispatchEvent(new CustomEvent("fortime-rounds")); };
   const key = "fortime";
   const t = timers[key] = { elapsed: 0, startAt: null, iv: null, ended: false, warned: false };
 
@@ -645,9 +654,9 @@ function setupForTime(blockEl, b, wId) {
       li.classList.add("is-done");
       li.querySelector(".set-split").textContent = now() > 0 ? `aos ${fmtClock(Math.min(now(), cap))}` : "";
       // última série com o relógio rodando = terminou
-      if (doneCount() === sets.length && t.iv) return end();
+      if (doneCount() === sets.length && t.iv) { save(); publishRounds(); return end(); }
     }
-    draw(); if (t.ended) publish(); save();
+    draw(); if (t.ended) publish(); save(); publishRounds();
   }));
 
   blockEl.querySelector('[data-act="ft-reset"]').addEventListener("click", () => {
@@ -667,7 +676,7 @@ function setupForTime(blockEl, b, wId) {
     else if (t.startAt) { run(); tick(); }
     else if (t.elapsed > 0) toggle.textContent = "Continuar";
   } else if (saved) clearSaved();
-  draw();
+  draw(); if (doneCount()) publishRounds();
 }
 
 // ---------- Intervalado (trabalho/descanso) ----------
@@ -822,7 +831,7 @@ function setupLog(w) {
   };
   const summary = () => [w.title, ...w.log.map((f) => {
     const v = f.type === "interval-grid" ? "" : get(f.id);
-    if (f.type === "stepper") return `${f.prefix || f.label.toLowerCase()}: ${v}`;
+    if (f.type === "stepper") return `${f.prefix || f.label.toLowerCase()}: ${v}${f.of ? `/${f.of}` : ""}`;
     if (f.prefix) return `${f.prefix}: ${v || "-"}`;
     if (f.type === "yesno") return `${f.label.toLowerCase()} ${v || "-"}`;
     if (f.type === "rpe") return `esforço ${v || "-"}/10`;
@@ -852,6 +861,11 @@ function setupLog(w) {
       update();
     });
   }
+  w.log.filter((f) => f.auto === "fortime-rounds").forEach((f) => {
+    const c = root.querySelector(`[data-log="${f.id}"]`);
+    const setR = () => { if (forTimeRounds == null) return; c.dataset.val = forTimeRounds; c.querySelector("output").textContent = forTimeRounds; update(); };
+    setR(); document.addEventListener("fortime-rounds", () => { if (root.isConnected) setR(); });
+  });
   w.log.filter((f) => f.auto === "fortime").forEach((f) => {
     const input = root.querySelector(`[data-log="${f.id}"]`);
     input.value = forTimeResult ? forTimeResult.text : "";
@@ -867,7 +881,7 @@ function setupLog(w) {
       else if (f.type === "stepper") o[f.id] = +get(f.id);
       else o[f.id] = get(f.id) || null;
     });
-    const sp = [...app.querySelectorAll(".set")].map((li) => li.querySelector(".set-split").textContent.replace("aos ", "")).filter(Boolean);
+    const sp = [...app.querySelectorAll(".set:not(.rest)")].map((li) => li.querySelector(".set-split").textContent.replace("aos ", "")).filter(Boolean);
     if (sp.length) o.parciais = sp;
     return o;
   };
@@ -878,7 +892,7 @@ function setupLog(w) {
       if (f.type === "interval-grid") return gridSummary();
       const x = get(f.id);
       if (f.type === "yesno") return `${f.label.toLowerCase()} ${x || "-"}`;
-      if (f.prefix) return `${f.prefix}: ${x || "-"}`;
+      if (f.prefix) return `${f.prefix}: ${x || "-"}${f.of ? `/${f.of}` : ""}`;
       return f.type === "stepper" ? `${f.label.toLowerCase()}: ${x}` : (x || "-");
     }).join(" | ");
   };
@@ -1032,7 +1046,7 @@ hdr.addEventListener("click", () => {
 function hdrLabel(el) {
   const block = el.closest(".block");
   if (el.classList.contains("iv")) return el.querySelector(".phase").textContent.replace(/^(Trabalho|Troca): (próximo )?/, (m, a) => (a === "Troca" ? "Troca › " : ""));
-  if (el.classList.contains("ft")) return `${block.querySelectorAll(".set.is-done").length}/${block.querySelectorAll(".set").length} séries`;
+  if (el.classList.contains("ft")) return `${block.querySelectorAll(".set.is-done:not(.rest)").length}/${block.querySelectorAll(".set:not(.rest)").length} séries`;
   const now = block.querySelector(".items .item.is-now .item-name");
   if (el.classList.contains("emom")) {
     const st = (el.querySelector(".emom-status").textContent.match(/Minuto (\d+)/) || [])[1];

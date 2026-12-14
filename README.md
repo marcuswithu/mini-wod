@@ -54,6 +54,7 @@ No bloco `amrap`, o campo `count` é o número de repetições que conta para o 
 - `emom` com `cycles` e `cycleOptions`: escolha de ciclos na tela (ex: 3 ou 4). Com `tapToFinish: true`, aparece o botão "Terminei o minuto", que anota o descanso de cada minuto; minutos com 5 s ou menos (ou sem toque) vão sozinhos para o campo de log com `auto: "emom"`. Item com `rest: true` é minuto de descanso. Campo de log com `prefix` usa esse nome curto no placar.
 - `fortime`: cronômetro que conta pra cima até o limite (`minutes`). `parts` lista os blocos e séries, que viram um checklist com o tempo parcial de cada uma. Ao tocar na última série (ou em "Terminei", ou ao estourar o limite), o tempo final ou até onde chegou vai sozinho para o campo do log com `auto: "fortime"`.
 - `interval`: timer de trabalho/descanso (`work` e `rest` em segundos), com `rounds` passadas (padrão) e `roundOptions` para escolher na tela (ex: 2 ou 3). Mostra o exercício da vez, o próximo na troca e apita nas viradas. O campo de log `interval-grid` vira uma tabela de repetições por exercício e por passada (`short` = nome curto na tabela).
+- No `fortime`, uma série com `rest: true` é linha de descanso (só marca, não conta nas séries). O campo de log com `auto: "fortime-rounds"` recebe as voltas completas; `of: 3` mostra "voltas: 2/3".
 - `avoid` (opcional, no treino): aviso de "Quando não fazer".
 - `tips` (opcional, no movimento): dica de execução na página do movimento.
 - `log` (opcional, no treino): vira o formulário "O que anotar". Tipos de campo: `stepper`, `yesno`, `rpe`, `text`.
@@ -67,3 +68,4 @@ No bloco `amrap`, o campo `count` é o número de repetições que conta para o 
 | 3 | 02/12/2026 | For Time (limite 18 min) | Volume, esforço 8/10 |
 | 4 | 06/12/2026 | Intervalado 40/20 | Leve, esforço 8/10 |
 | 5 | 13/12/2026 | Death by EMOM (3 ou 4 ciclos) | Peso do corpo, esforço 7/10 |
+| 6 | 14/12/2026 | Circuito de Chão (3 voltas for time, limite 20 min) | Peso do corpo, esforço 6 a 7/10 |

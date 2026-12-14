@@ -131,6 +131,33 @@ const MOVEMENTS = {
     category: "Core",
     aliases: ["plank", "prancha isometrica", "prancha abdominal"]
   },
+  "ponte-gluteo": {
+    description: "Deitado de barriga para cima, joelhos dobrados e pés no chão, você sobe o quadril até o corpo formar uma linha reta dos joelhos aos ombros, aperta o glúteo em cima e desce devagar.",
+    works: "Glúteos e posterior de coxa, sem carga na lombar",
+    tips: "Suba até joelho, quadril e ombro ficarem em linha reta e aperte o glúteo em cima. Não arqueie a lombar para subir mais. Os pés ficam firmes no chão, perto do bumbum.",
+    name: "Ponte de glúteo",
+    gif: "gifs/ponte-gluteo.gif",
+    category: "Glúteo",
+    aliases: ["glute bridge", "ponte", "elevação de quadril", "elevacao pelvica", "hip bridge"]
+  },
+  "tuck-up": {
+    description: "Sentado no chão, com as mãos apoiadas atrás do quadril e os pés no ar, você encolhe os joelhos em direção ao peito e depois estica as pernas de novo, sem encostar os calcanhares no chão. Tuck quer dizer encolher.",
+    works: "Abdômen, principalmente a parte de baixo",
+    tips: "Mãos apoiadas atrás do quadril, tronco levemente inclinado para trás. Ao esticar as pernas, os calcanhares não encostam no chão. Se puxar a lombar, encolha menos as pernas.",
+    name: "Tuck-up",
+    gif: "gifs/tuck-up.gif",
+    category: "Abdômen",
+    aliases: ["tuck up", "abdominal sentado", "encolhimento", "knee tuck", "abdominal canivete"]
+  },
+  "prancha-sobe-desce": {
+    description: "Começa na prancha apoiada nos antebraços e sobe para a prancha com os braços esticados, uma mão de cada vez; depois desce de novo para os antebraços. Em inglês, plank up-down ou up-down plank.",
+    works: "Abdômen e lombar (core), ombros e tríceps",
+    tips: "O quadril fica parado: nada de balançar de um lado para o outro. Pés um pouco mais afastados ajudam no equilíbrio. Alterne a mão que começa a cada repetição.",
+    name: "Prancha sobe-desce",
+    gif: "gifs/prancha-sobe-desce.gif",
+    category: "Core",
+    aliases: ["plank up down", "up down plank", "prancha alta e baixa", "prancha dinâmica", "prancha sobe e desce"]
+  },
   "afundo-reverso": {
     description: "De pé, você dá um passo grande para trás e desce até o joelho de trás quase encostar no chão, depois volta à posição inicial. Alternado quer dizer uma perna de cada vez. Em inglês, reverse lunge.",
     works: "Coxas (quadríceps), glúteos e equilíbrio",
@@ -469,6 +496,101 @@ const WORKOUTS = [
       { id: "ajustes",      label: "Ajustes de reps", prefix: "ajustes", type: "text", placeholder: "ex: flexão 8 no ciclo 3" },
       { id: "esforco",      label: "Esforço sentido", type: "rpe" },
       { id: "incomodos",    label: "Incômodos", type: "text", placeholder: "ex: lombar, ombro, nada" }
+    ]
+  },
+  {
+    id: "wod-06",
+    number: 6,
+    title: "WOD 6",
+    date: "2026-12-14",
+    format: "Circuito de Chão",
+    mode: "Peso do corpo",
+    effort: 6,
+    effortMax: 7,
+    totalTime: "uns 25 min",
+    equipment: ["Colchonete", "Rolinho"],
+    watch: "Treino Funcional de Força, com um segmento no fim do aquecimento e outro ao fim de cada volta.",
+    notes: [
+      "Sem kettlebell: pernas, glúteo e abdômen, sem carga na lombar. São 3 voltas do circuito inteiro, com 1 min de descanso entre elas. Dentro da volta, siga sem parar entre os exercícios, mas pode quebrar as séries (por exemplo, 30 agachamentos = 15 + 15).",
+      "Na ponte de glúteo, suba até joelho, quadril e ombro ficarem em linha reta e aperte o glúteo em cima. Não arqueie a lombar para subir mais.",
+      "No tuck-up, as mãos ficam apoiadas atrás do quadril e os calcanhares não encostam no chão ao estender as pernas. Se puxar a lombar, encolha menos as pernas.",
+      "Na prancha sobe-desce, o quadril fica parado. Alterne a mão que começa a cada repetição.",
+      "Esforço alvo: 6 a 7 de 10.",
+      "Progressão: quando terminar as 3 voltas em menos de 15 min com esforço até 7, passe para 4 voltas ou tire o descanso entre elas."
+    ],
+    avoid: ["De preferência, não na véspera de segunda (agachamento pesado na box): são 90 agachamentos e 60 afundos no total."],
+    blocks: [
+      {
+        type: "warmup",
+        title: "Aquecimento",
+        minutes: 5,
+        items: [
+          { move: "rotacao-quadril",      reps: "10 pra cada lado" },
+          { move: "circulo-braco",        reps: "10 + 10", detail: "pra frente e pra trás" },
+          { move: "agachamento-sem-peso", reps: "10" },
+          { move: "good-morning",         reps: "10", detail: "mãos atrás da cabeça" },
+          { move: "ponte-gluteo",         reps: "10", detail: "lentas, segurando 1 s em cima" },
+          { move: "afundo-reverso",       reps: "10", detail: "5 por perna" },
+          { move: "prancha-sobe-desce",   reps: "3", detail: "lentas" }
+        ]
+      },
+      {
+        type: "fortime",
+        title: "WOD: 3 voltas, for time",
+        minutes: 20, // limite
+        instructions: "O cronômetro conta para cima. Toque em cada exercício ao terminar. Entre as voltas, 1 min de descanso (o relógio continua correndo).",
+        items: [
+          { move: "agachamento-sem-peso", reps: "30", detail: "quadril abaixo do joelho" },
+          { move: "ponte-gluteo",         reps: "25", detail: "linha reta no topo" },
+          { move: "afundo-reverso",       reps: "20", detail: "10 por perna" },
+          { move: "tuck-up",              reps: "15", detail: "calcanhar sem tocar o chão" },
+          { move: "prancha-sobe-desce",   reps: "10", detail: "quadril parado" }
+        ],
+        parts: [
+          { title: "Volta 1", sets: [
+              { text: "30 agachamentos sem peso" },
+              { text: "25 pontes de glúteo" },
+              { text: "20 afundos reversos (10 por perna)" },
+              { text: "15 tuck-ups" },
+              { text: "10 pranchas sobe-desce" },
+              { text: "Descanso de 1 min (o relógio continua)", rest: true }
+            ] },
+          { title: "Volta 2", sets: [
+              { text: "30 agachamentos sem peso" },
+              { text: "25 pontes de glúteo" },
+              { text: "20 afundos reversos (10 por perna)" },
+              { text: "15 tuck-ups" },
+              { text: "10 pranchas sobe-desce" },
+              { text: "Descanso de 1 min (o relógio continua)", rest: true }
+            ] },
+          { title: "Volta 3", sets: [
+              { text: "30 agachamentos sem peso" },
+              { text: "25 pontes de glúteo" },
+              { text: "20 afundos reversos (10 por perna)" },
+              { text: "15 tuck-ups" },
+              { text: "10 pranchas sobe-desce" }
+            ] }
+        ]
+      },
+      {
+        type: "cooldown",
+        title: "Volta à calma",
+        minutes: 5,
+        items: [
+          { text: "Caminhar",                     reps: "1 min",          detail: "respirando pelo nariz" },
+          { text: "Rolinho no glúteo",            reps: "30 s cada lado", detail: "sentado no rolo, tornozelo sobre o joelho oposto" },
+          { text: "Rolinho no quadríceps",        reps: "30 s cada lado", detail: "de bruços, apoiado nos antebraços" },
+          { text: "Rolinho no posterior de coxa", reps: "30 s cada lado" },
+          { text: "Rolinho na torácica",          reps: "30 s",           detail: "meio das costas, nunca na lombar" },
+          { text: "Posição de criança",           reps: "30 s" }
+        ]
+      }
+    ],
+    log: [
+      { id: "tempo",     label: "Tempo total", prefix: "tempo", type: "text", auto: "fortime", placeholder: "preenche sozinho pelo cronômetro" },
+      { id: "voltas",    label: "Voltas completas", prefix: "voltas", of: 3, type: "stepper", start: 0, max: 3, auto: "fortime-rounds" },
+      { id: "esforco",   label: "Esforço sentido", type: "rpe" },
+      { id: "incomodos", label: "Incômodos", type: "text", placeholder: "ex: lombar, joelho, nada" }
     ]
   }
 ];
