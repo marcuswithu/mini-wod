@@ -15,7 +15,7 @@ html, body { margin: 0; background: var(--bg); color: var(--text); }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
   font-size: 16px; line-height: 1.45;
-  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  padding: 0 0 env(safe-area-inset-bottom);
   -webkit-tap-highlight-color: transparent;
 }
 a { color: inherit; text-decoration: none; }
@@ -273,3 +273,14 @@ section { margin-bottom: 28px; }
 .set.rest .set-part { color: #38bdf8; }
 .set.rest .set-text { color: var(--muted); font-weight: 500; }
 .set.rest.is-done .set-btn { border-color: #38bdf8; background: rgba(56,189,248,.08); }
+
+/* barra do topo abaixo da faixa do sistema (relógio/bateria) no iPad/iPhone */
+.top { padding-top: env(safe-area-inset-top); background: rgba(15,17,21,.97); }
+@media (display-mode: standalone) {
+  .top { padding-top: max(env(safe-area-inset-top), 28px); }
+}
+/* cronômetro maior e mais visível */
+.hdr-timer { padding: 8px 16px 8px 10px; border-width: 2px; }
+.hdr-icon { width: 32px; height: 32px; font-size: 12px; }
+.hdr-clock { font-size: 26px; }
+.hdr-label { font-size: 15px; color: var(--text); }
