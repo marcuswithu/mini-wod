@@ -163,7 +163,7 @@ const MOVEMENTS = {
     works: "Cardio (fôlego), panturrilhas e ombros",
     tips: "Aterrisse na ponta dos pés com o joelho levemente dobrado, sem bater o calcanhar. Escolha um ritmo que dê para manter sem parar. Se a panturrilha cansar, alterne com skipping.",
     name: "Polichinelo",
-    gif: "",
+    gif: "gifs/polichinelo.gif",
     category: "Cardio",
     aliases: ["jumping jack", "jumping jacks", "polichinelos"]
   },
@@ -172,7 +172,7 @@ const MOVEMENTS = {
     works: "Cardio (fôlego), quadril e abdômen",
     tips: "Tronco em pé, braços acompanhando como na corrida. Joelho na altura do quadril e pisada leve, na ponta dos pés. Na versão baixa, o joelho sobe menos e o impacto é menor.",
     name: "Skipping",
-    gif: "",
+    gif: "gifs/skipping.gif",
     category: "Cardio",
     aliases: ["high knees", "corrida parada", "corrida no lugar", "elevação de joelhos", "skipping alto"]
   },
@@ -181,7 +181,7 @@ const MOVEMENTS = {
     works: "Panturrilhas e tornozelos",
     tips: "Suba o mais alto que der, segure um instante em cima e desça devagar, sem deixar o calcanhar bater no chão. Use a parede só para o equilíbrio.",
     name: "Elevação de calcanhar",
-    gif: "",
+    gif: "gifs/elevacao-calcanhar.gif",
     category: "Pernas",
     aliases: ["panturrilha", "calf raise", "calf raises", "elevação de panturrilha", "ponta dos pés"]
   },
