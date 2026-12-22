@@ -126,6 +126,9 @@ function moveInfoHtml(m) {
     ${m.tips ? `<div class="info-sec"><h3>Como fazer</h3><p>${esc(m.tips)}</p></div>` : ""}`;
 }
 
+// imagem do movimento, ou aviso quando o GIF ainda não chegou
+const gifImg = (m, lazy) => m.gif ? `<img src="${m.gif}" alt="${esc(m.name)}"${lazy ? ' loading="lazy"' : ""}>` : `<div class="gif-soon"><span>GIF em breve</span><strong>${esc(m.name)}</strong></div>`;
+
 // ---------- GIFteca ----------
 function renderGifteca() {
   app.innerHTML = `
@@ -147,7 +150,7 @@ function renderGifteca() {
       const m = list[0];
       results.innerHTML = `
         <a class="single-hit" href="#/m/${m.id}">
-          <img src="${m.gif}" alt="${esc(m.name)}">
+          ${gifImg(m)}
           <div><strong>${esc(m.name)}</strong><span>${esc(m.category || "")}</span></div>
         </a>
         <div class="info-box">${moveInfoHtml(m)}<a class="btn ghost info-more" href="#/m/${m.id}">Ver página do movimento</a></div>`;
@@ -170,7 +173,7 @@ function renderMovement(id) {
     <article class="move-page">
       <span class="eyebrow">${esc(m.category || "Movimento")}</span>
       <h1>${esc(m.name)}</h1>
-      <div class="gif-frame big"><img src="${m.gif}" alt="${esc(m.name)}"></div>
+      <div class="gif-frame big">${gifImg(m)}</div>
       <div class="info-box">${moveInfoHtml(m)}</div>
       ${m.aliases && m.aliases.length ? `<p class="aliases">Também chamado de: ${m.aliases.map(esc).join(", ")}</p>` : ""}
       ${uses.length ? `
@@ -378,7 +381,7 @@ function itemHtml(it, checkable, minuteLabel) {
   const m = MOVEMENTS[it.move] || { name: it.move, gif: "" };
   return `
     <li class="item${checkable ? " checkable" : ""}">
-      <div class="gif-frame"><img src="${m.gif}" alt="${esc(m.name)}" loading="lazy"></div>
+      <div class="gif-frame">${gifImg(m, true)}</div>
       <div class="item-body">
         ${minuteLabel ? `<div class="min-label">${esc(minuteLabel)}</div>` : ""}
         <div class="reps">${esc(it.reps)}</div>
@@ -526,7 +529,7 @@ function setupMoveOverlay() {
     ov.innerHTML = `
       <div class="overlay-card" role="dialog" aria-label="${esc(m.name)}">
         <div class="overlay-head"><strong>${esc(m.name)}</strong><button class="overlay-x" aria-label="Fechar">✕</button></div>
-        <div class="gif-frame big"><img src="${m.gif}" alt="${esc(m.name)}"></div>
+        <div class="gif-frame big">${gifImg(m)}</div>
         <div class="info-box">${moveInfoHtml(m)}</div>
         <button class="btn ghost overlay-close">Voltar ao treino</button>
       </div>`;
@@ -784,6 +787,10 @@ function logHtml(w) {
         if (f.type === "stepper") return `
           <div class="log-row"><span class="lbl">${esc(f.label)}</span>
             <div class="ctrl" data-log="${f.id}" data-val="${f.start || 0}"${f.max ? ` data-max="${f.max}"` : ""}><button data-d="-1">−</button><output>${f.start || 0}</output><button data-d="1" class="plus">+</button></div>
+          </div>`;
+        if (f.type === "choice") return `
+          <div class="log-row"><span class="lbl">${esc(f.label)}</span>
+            <div class="seg wrap" data-log="${f.id}" data-val="${esc(f.default || "")}">${f.options.map((o) => `<button data-v="${esc(o)}" class="${o === f.default ? "on" : ""}">${esc(o)}</button>`).join("")}</div>
           </div>`;
         if (f.type === "yesno") return `
           <div class="log-row"><span class="lbl">${esc(f.label)}</span>

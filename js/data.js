@@ -158,6 +158,33 @@ const MOVEMENTS = {
     category: "Core",
     aliases: ["plank up down", "up down plank", "prancha alta e baixa", "prancha dinâmica", "prancha sobe e desce"]
   },
+  "polichinelo": {
+    description: "O clássico da educação física: você pula abrindo as pernas e levando os braços acima da cabeça, e pula de novo fechando as pernas e baixando os braços. Em inglês, jumping jack.",
+    works: "Cardio (fôlego), panturrilhas e ombros",
+    tips: "Aterrisse na ponta dos pés com o joelho levemente dobrado, sem bater o calcanhar. Escolha um ritmo que dê para manter sem parar. Se a panturrilha cansar, alterne com skipping.",
+    name: "Polichinelo",
+    gif: "",
+    category: "Cardio",
+    aliases: ["jumping jack", "jumping jacks", "polichinelos"]
+  },
+  "skipping": {
+    description: "Corrida parada no lugar, subindo um joelho de cada vez até a altura do quadril, num ritmo rápido. Serve de cardio e de troca quando o polichinelo cansa a panturrilha.",
+    works: "Cardio (fôlego), quadril e abdômen",
+    tips: "Tronco em pé, braços acompanhando como na corrida. Joelho na altura do quadril e pisada leve, na ponta dos pés. Na versão baixa, o joelho sobe menos e o impacto é menor.",
+    name: "Skipping",
+    gif: "",
+    category: "Cardio",
+    aliases: ["high knees", "corrida parada", "corrida no lugar", "elevação de joelhos", "skipping alto"]
+  },
+  "elevacao-calcanhar": {
+    description: "Em pé, com as mãos apoiadas na parede, você sobe na ponta dos pés tirando os calcanhares do chão e desce devagar. É o exercício clássico de panturrilha.",
+    works: "Panturrilhas e tornozelos",
+    tips: "Suba o mais alto que der, segure um instante em cima e desça devagar, sem deixar o calcanhar bater no chão. Use a parede só para o equilíbrio.",
+    name: "Elevação de calcanhar",
+    gif: "",
+    category: "Pernas",
+    aliases: ["panturrilha", "calf raise", "calf raises", "elevação de panturrilha", "ponta dos pés"]
+  },
   "afundo-reverso": {
     description: "De pé, você dá um passo grande para trás e desce até o joelho de trás quase encostar no chão, depois volta à posição inicial. Alternado quer dizer uma perna de cada vez. Em inglês, reverse lunge.",
     works: "Coxas (quadríceps), glúteos e equilíbrio",
@@ -591,6 +618,86 @@ const WORKOUTS = [
       { id: "voltas",    label: "Voltas completas", prefix: "voltas", of: 3, type: "stepper", start: 0, max: 3, auto: "fortime-rounds" },
       { id: "esforco",   label: "Esforço sentido", type: "rpe" },
       { id: "incomodos", label: "Incômodos", type: "text", placeholder: "ex: lombar, joelho, nada" }
+    ]
+  },
+  {
+    id: "wod-14",
+    number: 14,
+    title: "WOD 14",
+    date: "2026-12-22",
+    format: "Sem Desculpas 1",
+    mode: "Cardio",
+    effort: 7,
+    totalTime: "uns 25 min",
+    equipment: ["Colchonete", "Rolinho"],
+    watch: "Treino Funcional de Força, com um segmento no fim do aquecimento e outro ao fim de cada volta.",
+    notes: [
+      "Adaptado do \u201cWOD Sem Desculpas 1\u201d da box (3 voltas de 800 m de corrida + 20 agachamentos). Os 800 m viraram 4 min de polichinelo, porque não dá para correr no quarto.",
+      "É o WOD de cardio da série: pernas e fôlego, sem kettlebell, sem burpee e sem flexão. Poupa a lombar e o pulso. Bom para dias depois de treino com burpee ou carga.",
+      "No polichinelo, aterrisse na ponta dos pés com o joelho levemente dobrado, sem bater o calcanhar. Pode alternar com skipping (corrida parada, joelho na altura do quadril) quando a panturrilha cansar. Ritmo que dê para manter os 4 min sem parar.",
+      "Os 20 agachamentos são feitos logo depois do polichinelo, sem descanso. Quadril abaixo do joelho e calcanhar no chão.",
+      "Opção na rua: se der para correr, troque cada 4 min de polichinelo por 800 m em ritmo leve. Aí o tempo total sobe para uns 20 min de WOD.",
+      "Progressão: quando terminar com esforço até 6, passe para 4 voltas, ou suba para 30 agachamentos por volta."
+    ],
+    avoid: ["Sem restrição de dia. Se a panturrilha estiver dolorida, troque o polichinelo por skipping baixo."],
+    blocks: [
+      {
+        type: "warmup",
+        title: "Aquecimento",
+        minutes: 5,
+        items: [
+          { move: "rotacao-quadril",      reps: "10 pra cada lado" },
+          { move: "circulo-braco",        reps: "10 + 10", detail: "pra frente e pra trás" },
+          { move: "agachamento-sem-peso", reps: "10" },
+          { move: "good-morning",         reps: "10", detail: "mãos atrás da cabeça" },
+          { move: "polichinelo",          reps: "30 s", detail: "leve" },
+          { move: "skipping",             reps: "30 s", detail: "leve" },
+          { move: "elevacao-calcanhar",   reps: "20 cada lado", detail: "em pé, apoiado na parede" }
+        ]
+      },
+      {
+        type: "fortime",
+        title: "WOD: 3 voltas, for time",
+        minutes: 18, // limite
+        instructions: "O cronômetro conta para cima. Toque ao terminar cada bloco. Sem descanso entre as voltas.",
+        items: [
+          { move: "polichinelo",          reps: "4 min", detail: "ritmo constante, pode alternar com skipping" },
+          { move: "agachamento-sem-peso", reps: "20", detail: "logo em seguida, sem pausa" }
+        ],
+        parts: [
+          { title: "Volta 1", sets: [
+              { text: "4 min de polichinelo (pode alternar com skipping)" },
+              { text: "20 agachamentos sem peso, sem pausa" }
+            ] },
+          { title: "Volta 2", sets: [
+              { text: "4 min de polichinelo (pode alternar com skipping)" },
+              { text: "20 agachamentos sem peso, sem pausa" }
+            ] },
+          { title: "Volta 3", sets: [
+              { text: "4 min de polichinelo (pode alternar com skipping)" },
+              { text: "20 agachamentos sem peso, sem pausa" }
+            ] }
+        ]
+      },
+      {
+        type: "cooldown",
+        title: "Volta à calma",
+        minutes: 5,
+        items: [
+          { text: "Caminhar",               reps: "1 min",          detail: "respirando pelo nariz" },
+          { text: "Rolinho na panturrilha", reps: "45 s cada lado", detail: "o polichinelo cansa muito essa região" },
+          { text: "Rolinho no quadríceps",  reps: "30 s cada lado", detail: "de bruços, apoiado nos antebraços" },
+          { text: "Rolinho no glúteo",      reps: "30 s cada lado", detail: "sentado no rolo, tornozelo sobre o joelho oposto" },
+          { text: "Posição de criança",     reps: "30 s" }
+        ]
+      }
+    ],
+    log: [
+      { id: "tempo",     label: "Tempo total", prefix: "tempo", type: "text", auto: "fortime", placeholder: "preenche sozinho pelo cronômetro" },
+      { id: "voltas",    label: "Voltas completas", prefix: "voltas", of: 3, type: "stepper", start: 0, max: 3, auto: "fortime-rounds" },
+      { id: "parou",     label: "Parou no polichinelo?", prefix: "parou no polichinelo", type: "choice", options: ["não", "volta 1", "volta 2", "volta 3"], default: "não" },
+      { id: "esforco",   label: "Esforço sentido", type: "rpe" },
+      { id: "incomodos", label: "Incômodos", type: "text", placeholder: "ex: panturrilha, joelho, nada" }
     ]
   }
 ];
